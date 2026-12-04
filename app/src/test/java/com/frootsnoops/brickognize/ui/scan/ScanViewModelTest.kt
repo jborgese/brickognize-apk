@@ -168,7 +168,8 @@ class ScanViewModelTest {
             assertThat(state).isInstanceOf(ScanUiState.Error::class.java)
             
             val errorState = state as ScanUiState.Error
-            assertThat(errorState.error.message).contains("API Error")
+            assertThat(errorState.error).isInstanceOf(UserError.Unknown::class.java)
+            assertThat(errorState.error.message).doesNotContain("API Error")
         }
     }
 

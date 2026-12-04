@@ -238,9 +238,11 @@ suspend fun recognizeImage(
         Timber.i("Image recognition completed successfully: ${topCandidate?.itemNo}")
         Result.Success(recognitionResult)
         
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Timber.e(e, "Failed to recognize image: ${e.message}")
-        Result.Error(e, e.message ?: "Unknown error")
+        Result.Error(e)
     }
 }
 ```
@@ -264,9 +266,11 @@ suspend operator fun invoke(
     return try {
         Timber.d("RecognizeImageUseCase: starting recognition for ${imageFile.name}, type=$recognitionType")
         repository.recognizeImage(imageFile, recognitionType, saveImageLocally)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Timber.e(e, "RecognizeImageUseCase: exception occurred")
-        Result.Error(e, "Failed to recognize image: ${e.message}")
+        Result.Error(e, "Failed to recognize image")
     }
 }
 ```

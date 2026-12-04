@@ -3,6 +3,7 @@ package com.frootsnoops.brickognize.domain.usecase
 import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.data.repository.PartRepository
 import com.frootsnoops.brickognize.domain.model.Result
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -50,9 +51,11 @@ class AssignBinToPartUseCase @Inject constructor(
             Timber.i("Updating part $partId with bins ${normalizedBinIds.toList()}")
             partRepository.updatePartBinLocations(partId, normalizedBinIds.toList())
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "AssignBinToPartUseCase: failed to assign bin")
-            Result.Error(e, "Failed to assign bin to part: ${e.message}")
+            Result.Error(e, "Failed to assign bin to part")
         }
     }
 }

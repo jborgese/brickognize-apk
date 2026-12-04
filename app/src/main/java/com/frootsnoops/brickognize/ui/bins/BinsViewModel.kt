@@ -6,13 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
+import com.frootsnoops.brickognize.domain.model.ImportSummary
 import com.frootsnoops.brickognize.domain.model.Result
+import com.frootsnoops.brickognize.domain.model.UserError
+import com.frootsnoops.brickognize.domain.model.toUserError
 import com.frootsnoops.brickognize.domain.usecase.DeleteBinLocationUseCase
 import com.frootsnoops.brickognize.domain.usecase.ExportBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.DeletePartUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetAllBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetPartsByBinUseCase
 import com.frootsnoops.brickognize.domain.usecase.ImportBinLocationsUseCase
+import com.frootsnoops.brickognize.util.BackupFileReader
 import com.frootsnoops.brickognize.util.ExportFileWriter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import timber.log.Timber
@@ -41,7 +45,8 @@ data class BinsUiState(
     val isLoading: Boolean = false,
     val exportMessage: String? = null,
     val exportFileUri: Uri? = null,
-    val importMessage: String? = null
+    val importMessage: String? = null,
+    val error: UserError? = null
 )
 
 @HiltViewModel
@@ -53,7 +58,8 @@ class BinsViewModel @Inject constructor(
     private val importBinLocationsUseCase: ImportBinLocationsUseCase,
     private val deletePartUseCase: DeletePartUseCase,
     private val deleteBinLocationUseCase: DeleteBinLocationUseCase,
-    private val exportFileWriter: ExportFileWriter
+    private val exportFileWriter: ExportFileWriter,
+    private val backupFileReader: BackupFileReader
 ) : ViewModel() {
     
     private val _uiState = MutableStateFlow(BinsUiState(isLoading = true))
@@ -84,6 +90,8 @@ class BinsViewModel @Inject constructor(
                         val parts = try {
                             // Get the first emission (current value) instead of collecting continuously
                             getPartsByBinUseCase(bin.id).first().take(5)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             Timber.e(e, "Failed to load preview parts for bin ${bin.id}")
                             emptyList()
@@ -162,9 +170,9 @@ class BinsViewModel @Inject constructor(
         _uiState.update { it.copy(exportFileUri = null) }
     }
 
-    fun importBinLocations(jsonString: String) {
+    fun importBinLocations(uri: Uri) {
         viewModelScope.launch {
-            when (val result = importBinLocationsUseCase(jsonString)) {
+            when (val result = importBackupFile(uri)) {
                 is Result.Success -> {
                     val summary = result.data
                     Timber.i("Import successful: ${summary.binsImported} bins and ${summary.partsImported} parts imported")
@@ -177,7 +185,7 @@ class BinsViewModel @Inject constructor(
                 }
                 is Result.Error -> {
                     Timber.e(result.exception, "Import failed: ${result.message}")
-                    _uiState.update { it.copy(importMessage = "Import failed: ${result.message}") }
+                    _uiState.update { it.copy(error = result.toUserError()) }
                 }
                 is Result.Loading -> {
                     // Not used in this use case
@@ -186,12 +194,28 @@ class BinsViewModel @Inject constructor(
         }
     }
     
+    private suspend fun importBackupFile(uri: Uri): Result<ImportSummary> {
+        val json = try {
+            backupFileReader.readBinLocationsBackup(uri)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to read import file")
+            return Result.Error(e)
+        }
+        return importBinLocationsUseCase(json)
+    }
+    
     fun clearExportMessage() {
         _uiState.update { it.copy(exportMessage = null) }
     }
     
     fun clearImportMessage() {
         _uiState.update { it.copy(importMessage = null) }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
     }
     
     fun deleteBin(binLocation: BinLocation) {
@@ -208,9 +232,11 @@ class BinsViewModel @Inject constructor(
                 // Refresh the bins list
                 loadBins()
                 Timber.i("Bin deleted successfully: ${binLocation.label}")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to delete bin: ${binLocation.label}")
-                _uiState.update { it.copy(importMessage = "Failed to delete bin: ${e.message}") }
+                _uiState.update { it.copy(error = e.toUserError()) }
             }
         }
     }
@@ -220,9 +246,11 @@ class BinsViewModel @Inject constructor(
             try {
                 Timber.i("Deleting part: ${part.id} from bin ${part.binLocation?.label}")
                 deletePartUseCase(part.id)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to delete part: ${part.id}")
-                _uiState.update { it.copy(importMessage = "Failed to delete part: ${e.message}") }
+                _uiState.update { it.copy(error = e.toUserError()) }
             }
         }
     }

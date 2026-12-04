@@ -76,7 +76,7 @@ interface PartDao {
     @Query("SELECT * FROM parts")
     suspend fun getAllParts(): List<PartEntity>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertPart(part: PartEntity)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

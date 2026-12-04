@@ -5,11 +5,13 @@ import com.frootsnoops.brickognize.data.repository.PartRepository
 import com.frootsnoops.brickognize.domain.model.Result
 import com.google.common.truth.Truth.assertThat
 import io.mockk.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.assertThrows
 
 @DisplayName("AssignBinToPartUseCase Tests")
 class AssignBinToPartUseCaseTest {
@@ -154,5 +156,14 @@ class AssignBinToPartUseCaseTest {
         assertThat(result).isInstanceOf(Result.Success::class.java)
         coVerify { binLocationRepository.createBinLocation(newBinLabel, null) }
         coVerify { partRepository.updatePartBinLocations(partId, listOf(createdBinId), any()) }
+    }
+
+    @Test
+    @DisplayName("Cancellation propagates instead of becoming an error result")
+    fun `cancellation propagates instead of becoming an error result`() = runTest {
+        coEvery { partRepository.updatePartBinLocations("part-123", listOf(1L), any()) } throws
+            CancellationException("cancelled")
+
+        assertThrows<CancellationException> { useCase(partId = "part-123", binIds = listOf(1L)) }
     }
 }

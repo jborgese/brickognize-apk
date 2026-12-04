@@ -4,12 +4,14 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.frootsnoops.brickognize.domain.model.BinLocation
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -133,6 +135,26 @@ class BinsScreenTest {
         composeTestRule.onNodeWithText("Delete").performClick()
 
         assertThat(deleted).isTrue()
+    }
+
+    @Test
+    fun binsScreen_error_showsErrorCardAndDismissClearsIt() {
+        val error = UserError.Unknown(message = "An unexpected error occurred. Please try again.")
+        val mockViewModel = createViewModel(BinsUiState(error = error))
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                BinsScreen(
+                    onNavigateBack = {},
+                    viewModel = mockViewModel
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(error.message).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Dismiss").performClick()
+
+        verify { mockViewModel.clearError() }
     }
 
     private fun createViewModel(initialState: BinsUiState): BinsViewModel {

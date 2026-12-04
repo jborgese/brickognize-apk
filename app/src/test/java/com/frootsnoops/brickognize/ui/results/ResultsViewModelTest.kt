@@ -8,6 +8,7 @@ import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.domain.model.RecognitionResult
 import com.frootsnoops.brickognize.domain.model.Result
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.data.prefs.AppPreferences
 import com.frootsnoops.brickognize.data.prefs.AppPreferencesRepository
 import com.frootsnoops.brickognize.domain.usecase.AssignBinToPartUseCase
@@ -260,7 +261,8 @@ class ResultsViewModelTest {
             val state = awaitItem()
             assertThat(state.isAssigningBin).isFalse()
             assertThat(state.error).isNotNull()
-            assertThat(state.error!!.message).contains("DB error")
+            assertThat(state.error).isInstanceOf(UserError.Unknown::class.java)
+            assertThat(state.error!!.message).doesNotContain("DB error")
         }
     }
 

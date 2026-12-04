@@ -7,10 +7,12 @@ import com.frootsnoops.brickognize.domain.model.Result
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class ExportBinLocationsUseCaseTest {
     
@@ -78,5 +80,13 @@ class ExportBinLocationsUseCaseTest {
         assertTrue(result is Result.Error)
         val error = result as Result.Error
         assertEquals("DB error", error.exception.message)
+    }
+
+    @Test
+    fun `export rethrows cancellation while loading parts`() = runTest {
+        coEvery { repository.getAllBinLocations() } returns listOf(BinLocation(1, "Bin A", null, 1000L))
+        coEvery { partRepository.getAllPartEntities() } throws CancellationException("cancelled")
+
+        assertThrows<CancellationException> { useCase() }
     }
 }

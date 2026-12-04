@@ -4,6 +4,7 @@ import com.frootsnoops.brickognize.data.repository.BrickognizeRepository
 import com.frootsnoops.brickognize.domain.model.RecognitionResult
 import com.frootsnoops.brickognize.domain.model.RecognitionType
 import com.frootsnoops.brickognize.domain.model.Result
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -28,9 +29,11 @@ class RecognizeImageUseCase @Inject constructor(
         return try {
             Timber.d("RecognizeImageUseCase: starting recognition for ${imageFile.name}, type=$recognitionType")
             repository.recognizeImage(imageFile, recognitionType, saveImageLocally)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "RecognizeImageUseCase: exception occurred")
-            Result.Error(e, "Failed to recognize image: ${e.message}")
+            Result.Error(e, "Failed to recognize image")
         }
     }
 }

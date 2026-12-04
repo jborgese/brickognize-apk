@@ -24,7 +24,7 @@ Paths below are relative to `app/src/main/java/com/frootsnoops/brickognize/` unl
 
 | Surface | Default anchors | Specialized or legacy anchors |
 |---------|-----------------|-------------------------------|
-| Screen + ViewModel | `ui/history/HistoryScreen.kt`, `ui/history/HistoryViewModel.kt` | `ui/scan/ScanViewModel.kt` for a sealed UI state and the only `CancellationException` rethrow |
+| Screen + ViewModel | `ui/history/HistoryScreen.kt`, `ui/history/HistoryViewModel.kt` | `ui/scan/ScanViewModel.kt` for a sealed UI state and a `CancellationException` rethrow |
 | Shared composables | `ui/components/ErrorCard.kt`, `ui/components/BrickPartImage.kt` | |
 | Use case | `domain/usecase/GetAllBinLocationsUseCase.kt` (a `Flow` read) | `domain/usecase/AssignBinToPartUseCase.kt` for a write that returns `Result` |
 | Repository | `data/repository/BinLocationRepository.kt`, bound in `di/RepositoryModule.kt` | `data/repository/BrickognizeRepository.kt` for the network calls |
@@ -120,7 +120,7 @@ Screens live in `ui/<feature>/` as `<Feature>Screen.kt` plus `<Feature>ViewModel
 
 - **Repositories** in `data/repository/` are the only callers of DAOs and `BrickognizeApi`. They map entities and DTOs to domain models, so neither leaks above them.
 - **DAOs** use `:name` parameters in `@Query`, return `Flow` for reads the UI observes, and are `suspend` otherwise.
-- **Never REPLACE into a parent table.** `parts`, `bin_locations`, and `scans` have children with `ON DELETE CASCADE`, so `OnConflictStrategy.REPLACE` silently deletes assignments and scan candidates. Insert if absent, then update the fields (`PartDao.insertPartIfAbsent` + `updatePartFields`), or use `@Upsert`.
+- **Never REPLACE into a parent table.** `parts`, `bin_locations`, and `scans` have children with `ON DELETE CASCADE`, so `OnConflictStrategy.REPLACE` silently deletes assignments and scan candidates. Insert a new row with a plain `@Insert`, so a conflict throws. To insert or update, insert if absent and then update the fields (`PartDao.insertPartIfAbsent` + `updatePartFields`), or use `@Upsert`.
 - **Network.** `BrickognizeApi` is a Retrofit interface with the kotlinx.serialization converter; the base URL is a constant in `di/NetworkModule.kt`. DTOs live in `data/remote/dto/`.
 - **Preferences** go through `data/prefs/AppPreferencesRepository.kt` (DataStore).
 - Persisted models hold persisted data. Display strings and UI-only helpers stay in the UI.
@@ -162,13 +162,9 @@ When no row covers the case: match the file you are editing, use the canonical r
 
 | Area | Existing inconsistency | What to do |
 |------|------------------------|------------|
-| REPLACE writes | `PartDao.upsertPart`, `BinLocationDao.insertBinLocation`, and `ScanDao.insertScan` still use `OnConflictStrategy.REPLACE` on parent tables | Do not call them for rows that may already exist, and add no new REPLACE writes; use insert-if-absent plus update |
-| Cancellation | Most of the 19 broad `catch (e: Exception)` blocks in `main` wrap suspending calls and swallow `CancellationException`; only `ScanViewModel` and `BinsViewModel.writeExportFile` rethrow it first | New code rethrows `CancellationException` before a broad catch; leave untouched code alone |
-| Error messages | Some `Result.Error` messages embed `e.message` | New code maps errors with `toUserError()` |
-| Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, and `ExportFileWriter` | Match the file; do not convert to injected dispatchers piecemeal |
+| Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, `ExportFileWriter`, and `BackupFileReader` | Match the file; do not convert to injected dispatchers piecemeal |
 | State collection | Screens collect with `collectAsState()` | New screens use `collectAsStateWithLifecycle()` (`lifecycle-runtime-compose` is already a dependency); do not convert untouched screens |
 | `modifier` parameters | Only the shared composables in `ui/components/` and `BrickognizeNavGraph` take a `modifier` | New reusable composables take `modifier: Modifier = Modifier` |
-| IO in a composable | `ui/bins/BinsScreen.kt` reads the import file inside the composable | New file, database, and network work goes through the ViewModel |
 | Entities above repositories | `ImportBinLocationsUseCase` builds `PartEntity` objects, and `ExportBinLocationsUseCase` calls `getAllPartEntities()` | New code maps entities to domain models inside the repository |
 | Repository wiring | Repositories have `@Inject constructor` and are also `@Provides`-bound in `di/RepositoryModule.kt` | Match the existing pattern for a new repository until this is cleaned up |
 | Use case return types | `DeletePartUseCase` and `DeleteBinLocationUseCase` return `Unit`; `SubmitFeedbackUseCase` returns `FeedbackResponseDto` | New write use cases return `Result` of a domain type |

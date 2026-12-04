@@ -6,6 +6,7 @@ import com.frootsnoops.brickognize.domain.model.BinLocationExport
 import com.frootsnoops.brickognize.domain.model.BinLocationsBackup
 import com.frootsnoops.brickognize.domain.model.PartExport
 import com.frootsnoops.brickognize.domain.model.Result
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
@@ -34,12 +35,16 @@ class ExportBinLocationsUseCase @Inject constructor(
             val binIdToLabel = binLocations.associate { it.id to it.label }
             val partEntities = try {
                 partRepository.getAllPartEntities()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load parts for export")
                 emptyList()
             }
             val partBinIds = try {
                 partRepository.getAllPartBinIds()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load part/bin assignments for export")
                 emptyMap()
@@ -78,9 +83,11 @@ class ExportBinLocationsUseCase @Inject constructor(
             val jsonString = json.encodeToString(exportData)
             Timber.i("Successfully exported ${binLocations.size} bin locations")
             Result.Success(jsonString)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to export bin locations")
-            Result.Error(e, "Failed to export bin locations: ${e.message}")
+            Result.Error(e, "Failed to export bin locations")
         }
     }
 }

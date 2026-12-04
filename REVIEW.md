@@ -9,8 +9,8 @@ Reserve Important for findings that would break behavior or leak data: incorrect
 Also Important in this repo:
 
 - A Room entity change that skips any step in `MIGRATION_GUIDE.md`: the version bump, a `MIGRATION_X_Y` in `ALL_MIGRATIONS`, the exported schema JSON, or a migration test. Release builds crash on a missing migration.
-- A new `OnConflictStrategy.REPLACE` write to `parts`, `bin_locations`, or `scans`, or a new call to the existing REPLACE methods for rows that may already exist; the cascade silently deletes assignments and scan candidates.
-- A change to the backup format (`BinLocationsBackup`) that stops older exports, such as `app/sample_backup_v2.json` or files with the legacy `binLabel` field, from importing. No test covers this, so check the parsing code.
+- A new `OnConflictStrategy.REPLACE` write to `parts`, `bin_locations`, or `scans`; the cascade silently deletes assignments and scan candidates.
+- A change to the backup format (`BinLocationsBackup`) that stops older exports, such as `app/sample_backup_v2.json` or files with the legacy `binLabel` field, from importing. `ImportBinLocationsUseCaseTest` imports `app/sample_backup_v2.json`; check the parsing code for older shapes it doesn't cover.
 
 A race condition or edge case is Important only when you can cite the code path that triggers it in normal use. Do not suggest guards, fallbacks, or null checks for states the invariants in `docs/CODING_STANDARDS.md` ("Write For Human Reviewers") rule out.
 
@@ -37,9 +37,9 @@ Report at most five Nits per review; the verdict-line tally counts all of them, 
 - When a diff introduces a new shared pattern other code is expected to follow — a new shared package, infrastructure construct, middleware, error type, or cross-feature helper — and does not update `docs/CODING_STANDARDS.md` or the relevant `.claude/rules/*.md`, flag it as a Nit naming the doc that should mention it
 - Tests keep pace with the diff. If the change alters values or behavior that existing tests assert on (unit or instrumented) and the diff does not update those tests, flag it as Important — it predicts a CI failure. If the diff adds meaningful new logic that no test touches, say so. In both cases state plainly, in one sentence, which test file(s) need to be added or updated and why.
 
-- New code that catches `Exception` around suspending calls rethrows `CancellationException` first (Important when it breaks cancellation of a running scan or upload). Do not flag the existing catch blocks listed in `docs/CODING_STANDARDS.md` → Legacy.
+- New code that catches `Exception` around suspending calls rethrows `CancellationException` first (Important when it breaks cancellation of a running scan or upload).
 - Logging goes through Timber; flag new `android.util.Log` or `println` calls (Nit), except inside `util/CrashReportingTree.kt`, which forwards to `Log` on purpose. Flag request bodies, images, or personal data in release logs as Important.
-- New IO (file, database, network) inside a composable, rather than in the ViewModel, is a Nit; the existing case in `ui/bins/BinsScreen.kt` is not a finding.
+- New IO (file, database, network) inside a composable, rather than in the ViewModel, is a Nit.
 
 ## Verification bar
 
