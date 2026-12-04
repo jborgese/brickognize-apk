@@ -1,5 +1,6 @@
 package com.frootsnoops.brickognize.ui.bins
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.frootsnoops.brickognize.data.repository.BinLocationRepository
@@ -12,8 +13,10 @@ import com.frootsnoops.brickognize.domain.usecase.DeletePartUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetAllBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetPartsByBinUseCase
 import com.frootsnoops.brickognize.domain.usecase.ImportBinLocationsUseCase
+import com.frootsnoops.brickognize.util.ExportFileWriter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import timber.log.Timber
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +40,7 @@ data class BinsUiState(
     val partsInSelectedBin: List<BrickItem> = emptyList(),
     val isLoading: Boolean = false,
     val exportMessage: String? = null,
+    val exportFileUri: Uri? = null,
     val importMessage: String? = null
 )
 
@@ -48,7 +52,8 @@ class BinsViewModel @Inject constructor(
     private val exportBinLocationsUseCase: ExportBinLocationsUseCase,
     private val importBinLocationsUseCase: ImportBinLocationsUseCase,
     private val deletePartUseCase: DeletePartUseCase,
-    private val deleteBinLocationUseCase: DeleteBinLocationUseCase
+    private val deleteBinLocationUseCase: DeleteBinLocationUseCase,
+    private val exportFileWriter: ExportFileWriter
 ) : ViewModel() {
     
     private val _uiState = MutableStateFlow(BinsUiState(isLoading = true))
@@ -123,13 +128,12 @@ class BinsViewModel @Inject constructor(
         loadBins()
     }
     
-    fun exportBinLocations(onExportReady: (String) -> Unit) {
+    fun exportBinLocations() {
         viewModelScope.launch {
             when (val result = exportBinLocationsUseCase()) {
                 is Result.Success -> {
                     Timber.i("Export successful, JSON size: ${result.data.length}")
-                    _uiState.update { it.copy(exportMessage = "Export successful") }
-                    onExportReady(result.data)
+                    writeExportFile(result.data)
                 }
                 is Result.Error -> {
                     Timber.e(result.exception, "Export failed: ${result.message}")
@@ -142,6 +146,22 @@ class BinsViewModel @Inject constructor(
         }
     }
     
+    private suspend fun writeExportFile(json: String) {
+        try {
+            val uri = exportFileWriter.writeBinLocationsExport(json)
+            _uiState.update { it.copy(exportMessage = "Export successful", exportFileUri = uri) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to write export file")
+            _uiState.update { it.copy(exportMessage = "Export failed: couldn't save the export file") }
+        }
+    }
+
+    fun clearExportFileUri() {
+        _uiState.update { it.copy(exportFileUri = null) }
+    }
+
     fun importBinLocations(jsonString: String) {
         viewModelScope.launch {
             when (val result = importBinLocationsUseCase(jsonString)) {

@@ -1,15 +1,18 @@
 package com.frootsnoops.brickognize.ui.bins
 
+import android.net.Uri
 import app.cash.turbine.test
 import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
+import com.frootsnoops.brickognize.domain.model.Result
 import com.frootsnoops.brickognize.domain.usecase.DeleteBinLocationUseCase
 import com.frootsnoops.brickognize.domain.usecase.ExportBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.DeletePartUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetAllBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetPartsByBinUseCase
 import com.frootsnoops.brickognize.domain.usecase.ImportBinLocationsUseCase
+import com.frootsnoops.brickognize.util.ExportFileWriter
 import com.google.common.truth.Truth.assertThat
 import io.mockk.*
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.DisplayName
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @DisplayName("BinsViewModel Tests")
@@ -37,6 +41,7 @@ class BinsViewModelTest {
     private lateinit var importBinLocationsUseCase: ImportBinLocationsUseCase
     private lateinit var deletePartUseCase: DeletePartUseCase
     private lateinit var deleteBinLocationUseCase: DeleteBinLocationUseCase
+    private lateinit var exportFileWriter: ExportFileWriter
     private val testDispatcher = StandardTestDispatcher()
 
     private val bin1CreatedAt = 1_000L
@@ -58,6 +63,7 @@ class BinsViewModelTest {
         importBinLocationsUseCase = mockk()
         deletePartUseCase = mockk(relaxed = true)
         deleteBinLocationUseCase = mockk(relaxed = true)
+        exportFileWriter = mockk()
 
         every { getAllBinLocationsUseCase() } returns flowOf(listOf(bin1, bin2))
         every { binLocationRepository.getBinLatestPartUpdatesFlow() } returns flowOf(
@@ -76,7 +82,8 @@ class BinsViewModelTest {
             exportBinLocationsUseCase,
             importBinLocationsUseCase,
             deletePartUseCase,
-            deleteBinLocationUseCase
+            deleteBinLocationUseCase,
+            exportFileWriter
         )
         testDispatcher.scheduler.advanceUntilIdle()
     }
@@ -184,7 +191,8 @@ class BinsViewModelTest {
             exportBinLocationsUseCase,
             importBinLocationsUseCase,
             deletePartUseCase,
-            deleteBinLocationUseCase
+            deleteBinLocationUseCase,
+            exportFileWriter
         )
 
         newViewModel.uiState.test {
@@ -243,7 +251,8 @@ class BinsViewModelTest {
             exportBinLocationsUseCase,
             importBinLocationsUseCase,
             deletePartUseCase,
-            deleteBinLocationUseCase
+            deleteBinLocationUseCase,
+            exportFileWriter
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -284,6 +293,45 @@ class BinsViewModelTest {
     }
 
     @Test
+    @DisplayName("Export writes the backup file and exposes its URI for sharing")
+    fun `export writes file and exposes its uri`() = runTest {
+        val exportUri = mockk<Uri>()
+        coEvery { exportBinLocationsUseCase() } returns Result.Success("{\"binLocations\":[]}")
+        coEvery { exportFileWriter.writeBinLocationsExport("{\"binLocations\":[]}") } returns exportUri
+
+        viewModel.exportBinLocations()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.exportFileUri).isEqualTo(exportUri)
+    }
+
+    @Test
+    @DisplayName("Export failure writes no file and exposes no URI")
+    fun `export failure writes no file`() = runTest {
+        coEvery { exportBinLocationsUseCase() } returns
+            Result.Error(Exception("No bin locations found"), "No bin locations to export")
+
+        viewModel.exportBinLocations()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { exportFileWriter.writeBinLocationsExport(any()) }
+        assertThat(viewModel.uiState.value.exportFileUri).isNull()
+    }
+
+    @Test
+    @DisplayName("Export file write failure sets an export message and exposes no URI")
+    fun `export file write failure sets export message`() = runTest {
+        coEvery { exportBinLocationsUseCase() } returns Result.Success("{}")
+        coEvery { exportFileWriter.writeBinLocationsExport(any()) } throws IOException("disk full")
+
+        viewModel.exportBinLocations()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.exportFileUri).isNull()
+        assertThat(viewModel.uiState.value.exportMessage).isEqualTo("Export failed: couldn't save the export file")
+    }
+
+    @Test
     @DisplayName("Deleted bin no longer appears in bin locations list")
     fun `deleteBin removes bin from bins ui state when data source updates`() = runTest {
         val binsFlow = MutableStateFlow(listOf(bin1, bin2))
@@ -311,7 +359,8 @@ class BinsViewModelTest {
             exportBinLocationsUseCase = exportBinLocationsUseCase,
             importBinLocationsUseCase = importBinLocationsUseCase,
             deletePartUseCase = deletePartUseCase,
-            deleteBinLocationUseCase = deleteBinLocationUseCase
+            deleteBinLocationUseCase = deleteBinLocationUseCase,
+            exportFileWriter = exportFileWriter
         )
 
         testDispatcher.scheduler.advanceUntilIdle()

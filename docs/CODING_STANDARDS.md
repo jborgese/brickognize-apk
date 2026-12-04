@@ -162,13 +162,13 @@ When no row covers the case: match the file you are editing, use the canonical r
 
 | Area | Existing inconsistency | What to do |
 |------|------------------------|------------|
-| REPLACE writes | `PartDao.upsertPart` / `upsertParts`, `BinLocationDao.insertBinLocation`, and `ScanDao.insertScan` still use `OnConflictStrategy.REPLACE` on parent tables, and `ImportBinLocationsUseCase` calls `upsertParts` for parts that may already exist, which deletes their scan candidates | Do not call them for rows that may already exist, and add no new REPLACE writes; use insert-if-absent plus update |
-| Cancellation | Most of the 19 broad `catch (e: Exception)` blocks in `main` wrap suspending calls and swallow `CancellationException`; only `ScanViewModel` rethrows it first | New code rethrows `CancellationException` before a broad catch; leave untouched code alone |
+| REPLACE writes | `PartDao.upsertPart`, `BinLocationDao.insertBinLocation`, and `ScanDao.insertScan` still use `OnConflictStrategy.REPLACE` on parent tables | Do not call them for rows that may already exist, and add no new REPLACE writes; use insert-if-absent plus update |
+| Cancellation | Most of the 19 broad `catch (e: Exception)` blocks in `main` wrap suspending calls and swallow `CancellationException`; only `ScanViewModel` and `BinsViewModel.writeExportFile` rethrow it first | New code rethrows `CancellationException` before a broad catch; leave untouched code alone |
 | Error messages | Some `Result.Error` messages embed `e.message` | New code maps errors with `toUserError()` |
-| Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, and `UriFileConverter` | Match the file; do not convert to injected dispatchers piecemeal |
+| Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, and `ExportFileWriter` | Match the file; do not convert to injected dispatchers piecemeal |
 | State collection | Screens collect with `collectAsState()` | New screens use `collectAsStateWithLifecycle()` (`lifecycle-runtime-compose` is already a dependency); do not convert untouched screens |
 | `modifier` parameters | Only the shared composables in `ui/components/` and `BrickognizeNavGraph` take a `modifier` | New reusable composables take `modifier: Modifier = Modifier` |
-| IO in a composable | `ui/bins/BinsScreen.kt` reads the import file and writes the export file inside the composable | New file, database, and network work goes through the ViewModel |
+| IO in a composable | `ui/bins/BinsScreen.kt` reads the import file inside the composable | New file, database, and network work goes through the ViewModel |
 | Entities above repositories | `ImportBinLocationsUseCase` builds `PartEntity` objects, and `ExportBinLocationsUseCase` calls `getAllPartEntities()` | New code maps entities to domain models inside the repository |
 | Repository wiring | Repositories have `@Inject constructor` and are also `@Provides`-bound in `di/RepositoryModule.kt` | Match the existing pattern for a new repository until this is cleaned up |
 | Use case return types | `DeletePartUseCase` and `DeleteBinLocationUseCase` return `Unit`; `SubmitFeedbackUseCase` returns `FeedbackResponseDto` | New write use cases return `Result` of a domain type |
