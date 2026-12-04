@@ -29,6 +29,7 @@ This file provides operational guidance for **all AI agents** (Cursor, Claude Co
 - Debug build: `./gradlew :app:assembleDebug`; install on a device: `./gradlew :app:installDebug`.
 - Release build: `./gradlew :app:assembleRelease` or `:app:bundleRelease` (needs the signing values above).
 - Lint: `./gradlew lintDebug` (Android Lint defaults; no lint config or baseline).
+- Dependency lockfile: `app/gradle.lockfile` pins every version the app module resolves (Gradle dependency locking). After adding, removing, or bumping a dependency, run `./gradlew :app:dependencies --write-locks` and commit the lockfile with the change; until then, builds fail on the lock-state mismatch.
 - No formatter or static analysis is configured. `kotlin.code.style=official` in `gradle.properties` sets the IDE's style.
 - `build.sh` is an interactive menu for people; agents call `./gradlew` directly.
 
@@ -100,8 +101,8 @@ See [`.claude/rules/github-operations.md`](.claude/rules/github-operations.md) f
 - **Branches:** `fix/`, `feat/`, or `chore/` plus a short kebab-case description, such as `fix/downscale-upload-images`. There is no ticket-key convention.
 - Keep commits and PRs focused; avoid bundling unrelated changes.
 - Write descriptive commit messages; no WIP commits in final PRs.
-- PR CI runs only `.github/workflows/security.yml` (gitleaks secret scan and OSV-Scanner). Nothing builds or tests the app in CI, so run the unit tests, and the instrumented tests when a change touches Room or UI, before opening a PR.
-- Dependabot opens weekly Gradle and GitHub Actions update PRs, with the Kotlin toolchain (the Kotlin Gradle plugins, `kotlin-reflect`, and KSP) grouped into one. Build and test a Dependabot branch locally before merging it; CI does not.
+- PR CI runs `.github/workflows/android.yml` (`./gradlew testDebugUnitTest lintDebug assembleDebug` on JDK 17) and `.github/workflows/security.yml` (gitleaks secret scan, and OSV-Scanner on `app/gradle.lockfile`). Instrumented tests do not run in CI, so run them before opening a PR when a change touches Room or UI.
+- Dependabot opens weekly Gradle and GitHub Actions update PRs, with the Kotlin toolchain (the Kotlin Gradle plugins, `kotlin-reflect`, and KSP) grouped into one, and regenerates `app/gradle.lockfile` in the same PR. If its lockfile run fails, the PR keeps the old lockfile and the Android workflow fails on the mismatch; run the `--write-locks` command above on that branch. CI does not run the instrumented tests on these PRs either.
 
 ---
 
@@ -114,7 +115,7 @@ See [`.claude/rules/github-operations.md`](.claude/rules/github-operations.md) f
 - Create or update a spec in `docs/specs/` only when the user asks for one or the work meets the bar in `docs/specs/README.md`; do not commit planning notes or scratch specs alongside feature work
 - When a change introduces a new shared pattern (package, module, middleware, error type, or helper others should follow), update `docs/CODING_STANDARDS.md` or the relevant area rule in the same change
 - Write focused automated tests for new logic, utility functions, and meaningful UI workflow changes when coverage adds real value
-- Run the unit tests before saying a change works; CI does not build or test the app
+- Run the unit tests before saying a change works
 - Follow [`MIGRATION_GUIDE.md`](MIGRATION_GUIDE.md) for every Room entity change
 
 **⚠️ Ask before:**

@@ -48,10 +48,9 @@ jobs:
 
   # The two jobs below call OSV-Scanner's reusable workflows. Those declare the permissions
   # listed here themselves, so the caller has to grant them even though nothing is uploaded.
-  # OSV-Scanner reads lockfiles, not build scripts: a Gradle project needs dependency locking
-  # (gradle.lockfile) or dependency verification (gradle/verification-metadata.xml) before
-  # these jobs see any of its dependencies. This repo has neither yet, so upload-sarif stays false:
-  # there is nothing to upload, and pull requests from forks only get a read-only token.
+  # OSV-Scanner reads lockfiles, not build scripts: these jobs scan app/gradle.lockfile, which
+  # Gradle dependency locking writes. upload-sarif stays false because pull requests from forks
+  # only get a read-only token.
   dependencies-pr:
     name: Dependency scan (introduced by this pull request)
     if: github.event_name == 'pull_request'

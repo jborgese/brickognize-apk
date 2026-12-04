@@ -9,7 +9,7 @@ Check an item when it is true for this repo, and note where it lives. Agents do 
 ## Reproducible Setup
 
 - [ ] The runtime and package manager versions are pinned in the repo, and `AGENTS.md` → Setup says where. Gradle is pinned by the wrapper (`gradle/wrapper/gradle-wrapper.properties`), and AGP, Kotlin, and KSP in the root `build.gradle.kts`. The JDK is not pinned: the build sets only the bytecode target (17), so a newer default JDK fails until `JAVA_HOME` points at JDK 17. A Gradle toolchain or daemon JVM setting would close this.
-- [ ] The lockfile is committed, and CI installs with the frozen-lockfile command. Gradle dependency locking is not enabled, so there is no lockfile, and versions are declared inline in `app/build.gradle.kts`.
+- [x] The lockfile is committed, and CI installs with the frozen-lockfile command. `app/gradle.lockfile`, from Gradle dependency locking (`lockAllConfigurations()` in `app/build.gradle.kts`). Gradle has no separate frozen mode: with locking on, any build that resolves a version other than the locked one fails. The build plugins in the root `plugins {}` block are not locked, because Dependabot does not update `buildscript-gradle.lockfile`.
 - [x] A new contributor can go from clone to passing tests with the commands in `AGENTS.md` → Setup and Commands (`./gradlew testDebugUnitTest` on JDK 17)
 
 ## Secrets
@@ -26,11 +26,11 @@ If a secret is ever committed, rotate it first and then remove it. Removing it f
 - [x] `.github/dependabot.yml` (or another update tool) covers every package ecosystem in the repo, plus GitHub Actions (Gradle and GitHub Actions, weekly; the Kotlin toolchain is grouped)
 - [ ] New releases wait before they are installed: the update tool's cooldown, and the package manager's release-age setting. Neither is set.
 - [x] Dependency install scripts run only for an approved list. Not applicable: Gradle has no install scripts, though build plugins run code at build time.
-- [ ] `.github/workflows/security.yml` scans dependencies for known vulnerabilities on the same schedule as its secret scan. The OSV-Scanner jobs run, but without a Gradle lockfile or `gradle/verification-metadata.xml` they see no dependencies.
+- [x] `.github/workflows/security.yml` scans dependencies for known vulnerabilities on the same schedule as its secret scan. OSV-Scanner reads `app/gradle.lockfile`: the app's and the tests' dependencies, plus the build tools the app module resolves (the Kotlin compiler, the KSP and Hilt processors, and AGP's test platform). It does not see the build plugins.
 
 ## CI
 
-- [ ] Pull requests run the checks listed in `AGENTS.md` → Git Workflow. Only the security scan runs; nothing builds or tests the app in CI.
+- [x] Pull requests run the checks listed in `AGENTS.md` → Git Workflow: `.github/workflows/android.yml` (unit tests, lint, debug build) and `.github/workflows/security.yml`. Instrumented tests do not run in CI.
 - [x] `.github/workflows/security.yml` scans for committed secrets on pull requests, on pushes to the default branch, and weekly
 - [x] Third-party actions are pinned to full commit SHAs
 - [x] Workflows declare `permissions:` and default to read-only

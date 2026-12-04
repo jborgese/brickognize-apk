@@ -1,0 +1,30 @@
+# Runs the JVM unit tests and Android Lint, and builds the debug APK.
+# Runs on pull requests and on pushes to the default branch. Instrumented tests do not run here.
+name: Android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Unit tests, lint, debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      # Dependency locking is on, so resolving a version that differs from app/gradle.lockfile
+      # fails the build. Refresh the lockfile as AGENTS.md → Commands describes.
+      - name: Unit tests, lint, debug build
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
