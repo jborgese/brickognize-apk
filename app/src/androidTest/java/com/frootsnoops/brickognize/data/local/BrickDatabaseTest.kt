@@ -1,5 +1,6 @@
 package com.frootsnoops.brickognize.data.local
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -133,5 +134,55 @@ class BrickDatabaseTest {
         bins = binFlow.first()
         assertThat(bins).hasSize(1)
         assertThat(bins[0].label).isEqualTo("O1")
+    }
+
+    @Test
+    fun upsertPart_existingPart_keepsBinAssignmentsAndScanCandidates() = runTest {
+        val binId = database.binLocationDao().insertBinLocation(BinLocationEntity(label = "A1"))
+        val part = PartEntity(id = "3001", name = "Brick 2x4", type = "part")
+        database.partDao().upsertPart(part)
+        database.partDao().replacePartBinAssignments("3001", listOf(binId), updatedAt = 1L)
+        val scanId = database.scanDao().insertScanWithCandidates(
+            ScanEntity(topItemId = "3001"),
+            listOf(ScanCandidateEntity(scanId = 0, itemId = "3001", rank = 0, score = 0.9))
+        )
+
+        database.partDao().upsertPart(part.copy(name = "Brick 2 x 4"))
+
+        assertThat(database.partDao().getPartById("3001")?.name).isEqualTo("Brick 2 x 4")
+        assertThat(database.partDao().getBinLocationsForPart("3001").map { it.id }).containsExactly(binId)
+        assertThat(database.scanDao().getScanWithCandidates(scanId)?.candidates?.map { it.itemId })
+            .containsExactly("3001")
+    }
+
+    @Test
+    fun insertBinLocation_existingId_throwsAndKeepsAssignments() = runTest {
+        val bin = BinLocationEntity(label = "A1")
+        val binId = database.binLocationDao().insertBinLocation(bin)
+        database.partDao().upsertPart(PartEntity(id = "3001", name = "Brick 2x4", type = "part"))
+        database.partDao().replacePartBinAssignments("3001", listOf(binId), updatedAt = 1L)
+
+        val failure = runCatching {
+            database.binLocationDao().insertBinLocation(bin.copy(id = binId, label = "B2"))
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(SQLiteConstraintException::class.java)
+        assertThat(database.partDao().getBinLocationsForPart("3001").map { it.label }).containsExactly("A1")
+    }
+
+    @Test
+    fun insertScan_existingId_throwsAndKeepsCandidates() = runTest {
+        database.partDao().upsertPart(PartEntity(id = "3001", name = "Brick 2x4", type = "part"))
+        val scan = ScanEntity(topItemId = "3001")
+        val scanId = database.scanDao().insertScanWithCandidates(
+            scan,
+            listOf(ScanCandidateEntity(scanId = 0, itemId = "3001", rank = 0, score = 0.9))
+        )
+
+        val failure = runCatching { database.scanDao().insertScan(scan.copy(id = scanId)) }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(SQLiteConstraintException::class.java)
+        assertThat(database.scanDao().getScanWithCandidates(scanId)?.candidates?.map { it.itemId })
+            .containsExactly("3001")
     }
 }

@@ -120,7 +120,7 @@ Screens live in `ui/<feature>/` as `<Feature>Screen.kt` plus `<Feature>ViewModel
 
 - **Repositories** in `data/repository/` are the only callers of DAOs and `BrickognizeApi`. They map entities and DTOs to domain models, so neither leaks above them.
 - **DAOs** use `:name` parameters in `@Query`, return `Flow` for reads the UI observes, and are `suspend` otherwise.
-- **Never REPLACE into a parent table.** `parts`, `bin_locations`, and `scans` have children with `ON DELETE CASCADE`, so `OnConflictStrategy.REPLACE` silently deletes assignments and scan candidates. Insert if absent, then update the fields (`PartDao.insertPartIfAbsent` + `updatePartFields`), or use `@Upsert`.
+- **Never REPLACE into a parent table.** `parts`, `bin_locations`, and `scans` have children with `ON DELETE CASCADE`, so `OnConflictStrategy.REPLACE` silently deletes assignments and scan candidates. Insert a new row with a plain `@Insert`, so a conflict throws. To insert or update, insert if absent and then update the fields (`PartDao.insertPartIfAbsent` + `updatePartFields`), or use `@Upsert`.
 - **Network.** `BrickognizeApi` is a Retrofit interface with the kotlinx.serialization converter; the base URL is a constant in `di/NetworkModule.kt`. DTOs live in `data/remote/dto/`.
 - **Preferences** go through `data/prefs/AppPreferencesRepository.kt` (DataStore).
 - Persisted models hold persisted data. Display strings and UI-only helpers stay in the UI.
@@ -162,7 +162,6 @@ When no row covers the case: match the file you are editing, use the canonical r
 
 | Area | Existing inconsistency | What to do |
 |------|------------------------|------------|
-| REPLACE writes | `PartDao.upsertPart`, `BinLocationDao.insertBinLocation`, and `ScanDao.insertScan` still use `OnConflictStrategy.REPLACE` on parent tables | Do not call them for rows that may already exist, and add no new REPLACE writes; use insert-if-absent plus update |
 | Error messages | Some `Result.Error` messages embed `e.message` | New code maps errors with `toUserError()` |
 | Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, and `ExportFileWriter` | Match the file; do not convert to injected dispatchers piecemeal |
 | State collection | Screens collect with `collectAsState()` | New screens use `collectAsStateWithLifecycle()` (`lifecycle-runtime-compose` is already a dependency); do not convert untouched screens |

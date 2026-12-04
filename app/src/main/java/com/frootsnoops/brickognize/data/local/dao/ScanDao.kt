@@ -25,7 +25,7 @@ interface ScanDao {
     @Query("SELECT * FROM scans WHERE id = :scanId")
     fun getScanWithCandidatesFlow(scanId: Long): Flow<ScanWithCandidates?>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertScan(scan: ScanEntity): Long
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)

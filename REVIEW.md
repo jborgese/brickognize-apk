@@ -9,7 +9,7 @@ Reserve Important for findings that would break behavior or leak data: incorrect
 Also Important in this repo:
 
 - A Room entity change that skips any step in `MIGRATION_GUIDE.md`: the version bump, a `MIGRATION_X_Y` in `ALL_MIGRATIONS`, the exported schema JSON, or a migration test. Release builds crash on a missing migration.
-- A new `OnConflictStrategy.REPLACE` write to `parts`, `bin_locations`, or `scans`, or a new call to the existing REPLACE methods for rows that may already exist; the cascade silently deletes assignments and scan candidates.
+- A new `OnConflictStrategy.REPLACE` write to `parts`, `bin_locations`, or `scans`; the cascade silently deletes assignments and scan candidates.
 - A change to the backup format (`BinLocationsBackup`) that stops older exports, such as `app/sample_backup_v2.json` or files with the legacy `binLabel` field, from importing. No test covers this, so check the parsing code.
 
 A race condition or edge case is Important only when you can cite the code path that triggers it in normal use. Do not suggest guards, fallbacks, or null checks for states the invariants in `docs/CODING_STANDARDS.md` ("Write For Human Reviewers") rule out.
