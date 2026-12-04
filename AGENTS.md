@@ -23,6 +23,7 @@ This file provides operational guidance for **all AI agents** (Cursor, Claude Co
 - Unit tests (JUnit 5, on the JVM): `./gradlew testDebugUnitTest`, or `./gradlew test` for every variant.
 - One class: `./gradlew testDebugUnitTest --tests "com.frootsnoops.brickognize.ui.bins.BinsViewModelTest"`.
 - Instrumented tests (Room, migrations, Compose UI): `./gradlew connectedAndroidTest` with a device or emulator attached, or headless on the Gradle Managed Device: `./gradlew pixel6Api35DebugAndroidTest`. On AGP 8.7.3 the managed-device task fails with "Could not determine version of Emulator" when the SDK's `emulator/package.xml` is pretty-printed; use `connectedAndroidTest` on a running emulator instead.
+- ⚠️ **Instrumented tests do not build on `main` yet.** `:app:hiltJavaCompileDebugAndroidTest` fails with "Unable to read Kotlin metadata due to unsupported metadata version": Hilt 2.52 cannot read Kotlin 2.1.10 metadata. Upgrading Hilt fixes the build (ask first; see Boundaries). Until then, do not claim instrumented coverage for a change. Even with Hilt upgraded locally, a full run has crashed at `HistoryScreenTest` (jborgese/brickognize-apk#9), so run classes one at a time with `"-Pandroid.testInstrumentationRunnerArguments.class=<fully qualified test class>"`.
 
 ### Development
 
@@ -100,7 +101,7 @@ See [`.claude/rules/github-operations.md`](.claude/rules/github-operations.md) f
 - **Branches:** `fix/`, `feat/`, or `chore/` plus a short kebab-case description, such as `fix/downscale-upload-images`. There is no ticket-key convention.
 - Keep commits and PRs focused; avoid bundling unrelated changes.
 - Write descriptive commit messages; no WIP commits in final PRs.
-- PR CI runs only `.github/workflows/security.yml` (gitleaks secret scan and OSV-Scanner). Nothing builds or tests the app in CI, so run the unit tests, and the instrumented tests when a change touches Room or UI, before opening a PR.
+- PR CI runs only `.github/workflows/security.yml` (gitleaks secret scan and OSV-Scanner). Nothing builds or tests the app in CI, so run the unit tests before opening a PR, plus the instrumented tests when a change touches Room or UI and they build (see Commands → Testing).
 - Dependabot opens weekly Gradle and GitHub Actions update PRs, with the Kotlin toolchain (the Kotlin Gradle plugins, `kotlin-reflect`, and KSP) grouped into one. Build and test a Dependabot branch locally before merging it; CI does not.
 
 ---
