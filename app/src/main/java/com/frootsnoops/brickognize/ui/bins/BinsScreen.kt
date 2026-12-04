@@ -1,7 +1,7 @@
 package com.frootsnoops.brickognize.ui.bins
 
-import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,14 +35,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
-import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.ui.components.BrickPartImage
 import timber.log.Timber
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import com.frootsnoops.brickognize.util.naturalSortComparator
 
@@ -97,6 +93,13 @@ fun BinsScreen(
             viewModel.clearExportMessage()
         }
     }
+
+    LaunchedEffect(uiState.exportFileUri) {
+        uiState.exportFileUri?.let { uri ->
+            context.startActivity(exportShareChooser(uri))
+            viewModel.clearExportFileUri()
+        }
+    }
     
     // Show import message
     uiState.importMessage?.let { message ->
@@ -127,9 +130,7 @@ fun BinsScreen(
                             text = { Text("Export Bins") },
                             onClick = {
                                 showMenu = false
-                                viewModel.exportBinLocations { jsonString ->
-                                    shareExportFile(context, jsonString)
-                                }
+                                viewModel.exportBinLocations()
                             },
                             leadingIcon = {
                                 Icon(Icons.Default.FileUpload, contentDescription = null)
@@ -269,36 +270,14 @@ fun BinsScreen(
 /**
  * Helper function to share the exported JSON file
  */
-private fun shareExportFile(context: Context, jsonString: String) {
-    try {
-        val dateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
-        val timestamp = dateFormat.format(Date())
-        val filename = "brickognize_bins_$timestamp.json"
-        
-        // Save to cache directory
-        val file = File(context.cacheDir, filename)
-        file.writeText(jsonString)
-        
-        // Create a content URI using FileProvider
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file
-        )
-        
-        // Create share intent
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Brickognize Bin Locations Export")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        
-        context.startActivity(Intent.createChooser(shareIntent, "Export Bin Locations"))
-        Timber.i("Export file shared: $filename")
-    } catch (e: Exception) {
-        Timber.e(e, "Failed to share export file")
+private fun exportShareChooser(uri: Uri): Intent {
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, "Brickognize Bin Locations Export")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+    return Intent.createChooser(shareIntent, "Export Bin Locations")
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
