@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import com.frootsnoops.brickognize.data.local.entity.BinLocationEntity
 import com.frootsnoops.brickognize.data.local.entity.PartBinAssignmentEntity
 import com.frootsnoops.brickognize.data.local.entity.PartEntity
@@ -101,7 +102,7 @@ interface PartDao {
         updatedAt: Long
     )
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertParts(parts: List<PartEntity>)
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
