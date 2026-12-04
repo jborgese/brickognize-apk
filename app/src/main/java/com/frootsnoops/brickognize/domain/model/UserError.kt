@@ -60,6 +60,13 @@ sealed class UserError {
 }
 
 /**
+ * Thrown when an image can't be decoded or prepared for upload (corrupt, unsupported
+ * format, or too large to fit in memory). Deliberately not an [IOException], which maps
+ * to a network error.
+ */
+class InvalidImageException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
  * Icons to use with error messages (Material Icons).
  */
 enum class ErrorIcon {
@@ -81,6 +88,10 @@ fun Throwable.toUserError(): UserError = when (this) {
     
     is SocketTimeoutException -> UserError.Network(
         message = "The request timed out. The server might be slow or your connection is weak."
+    )
+    
+    is InvalidImageException -> UserError.InvalidImage(
+        message = "This image couldn't be read. It may be damaged or in an unsupported format. Try another photo."
     )
     
     // File/storage issues (must be before IOException since FileNotFoundException extends it)
@@ -105,6 +116,10 @@ fun Throwable.toUserError(): UserError = when (this) {
         
         404 -> UserError.NoResults(
             message = "No LEGO items found in this image. Make sure the item is clearly visible and well-lit."
+        )
+        
+        413 -> UserError.InvalidImage(
+            message = "This image is too large to upload. Try a smaller photo."
         )
         
         429 -> UserError.Server(

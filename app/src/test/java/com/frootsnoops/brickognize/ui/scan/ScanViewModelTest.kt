@@ -3,9 +3,11 @@ package com.frootsnoops.brickognize.ui.scan
 import android.net.Uri
 import app.cash.turbine.test
 import com.frootsnoops.brickognize.domain.model.BrickItem
+import com.frootsnoops.brickognize.domain.model.InvalidImageException
 import com.frootsnoops.brickognize.domain.model.RecognitionResult
 import com.frootsnoops.brickognize.domain.model.RecognitionType
 import com.frootsnoops.brickognize.domain.model.Result
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.domain.usecase.RecognizeImageUseCase
 import com.frootsnoops.brickognize.util.NetworkHelper
 import com.frootsnoops.brickognize.util.UriFileConverter
@@ -103,7 +105,7 @@ class ScanViewModelTest {
     @DisplayName("Successful image recognition transitions through states correctly")
     fun `successful image recognition transitions states`() = runTest {
         every { networkHelper.isNetworkAvailable() } returns true
-        every { uriFileConverter.uriToFile(any()) } returns mockFile
+        coEvery { uriFileConverter.uriToFile(any()) } returns mockFile
         
         val mockResult = RecognitionResult(
             listingId = "test-123",
@@ -150,7 +152,7 @@ class ScanViewModelTest {
     @DisplayName("Failed image recognition shows error state")
     fun `failed image recognition shows error`() = runTest {
         every { networkHelper.isNetworkAvailable() } returns true
-        every { uriFileConverter.uriToFile(any()) } returns mockFile
+        coEvery { uriFileConverter.uriToFile(any()) } returns mockFile
         
         coEvery { 
             recognizeImageUseCase(any(), any(), any()) 
@@ -168,6 +170,24 @@ class ScanViewModelTest {
             val errorState = state as ScanUiState.Error
             assertThat(errorState.error.message).contains("API Error")
         }
+    }
+
+    @Test
+    @DisplayName("Undecodable image shows InvalidImage error without calling the API")
+    fun `undecodable image shows invalid image error`() = runTest {
+        every { networkHelper.isNetworkAvailable() } returns true
+        coEvery { uriFileConverter.uriToFile(any()) } throws InvalidImageException("Unable to decode image")
+        val mockUri = mockk<Uri>(relaxed = true)
+
+        viewModel.processImage(mockUri)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertThat(state).isInstanceOf(ScanUiState.Error::class.java)
+            assertThat((state as ScanUiState.Error).error).isInstanceOf(UserError.InvalidImage::class.java)
+        }
+        coVerify(exactly = 0) { recognizeImageUseCase(any(), any(), any()) }
     }
 
     @Test

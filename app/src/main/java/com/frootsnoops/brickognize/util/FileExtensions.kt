@@ -12,6 +12,6 @@ import java.io.File
  * @return A MultipartBody.Part ready to be sent via Retrofit
  */
 fun File.toMultipartBody(partName: String = "query_image"): MultipartBody.Part {
-    val requestBody = this.asRequestBody("image/*".toMediaTypeOrNull())
+    val requestBody = this.asRequestBody("image/jpeg".toMediaTypeOrNull())
     return MultipartBody.Part.createFormData(partName, this.name, requestBody)
 }

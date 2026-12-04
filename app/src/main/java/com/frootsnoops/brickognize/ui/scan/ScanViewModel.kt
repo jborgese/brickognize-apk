@@ -13,6 +13,7 @@ import com.frootsnoops.brickognize.domain.usecase.RecognizeImageUseCase
 import com.frootsnoops.brickognize.util.NetworkHelper
 import com.frootsnoops.brickognize.util.UriFileConverter
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,7 +74,7 @@ class ScanViewModel @Inject constructor(
             _uiState.value = ScanUiState.Processing
             
             try {
-                // Copy URI to a temporary file
+                // Downscale and re-encode to an upload-ready JPEG (runs on Dispatchers.IO)
                 val imageFile = uriFileConverter.uriToFile(imageUri)
                 Timber.d("Image file created: ${imageFile.absolutePath}, size: ${imageFile.length()} bytes")
                 
@@ -98,6 +99,8 @@ class ScanViewModel @Inject constructor(
                         Timber.w("Unexpected Loading state from recognizeImageUseCase")
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Exception while processing image")
                 val userError = e.toUserError()
