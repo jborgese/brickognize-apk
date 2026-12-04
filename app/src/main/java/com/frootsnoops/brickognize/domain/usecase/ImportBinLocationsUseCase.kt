@@ -25,14 +25,11 @@ class ImportBinLocationsUseCase @Inject constructor(
         ignoreUnknownKeys = true
     }
     
-    suspend operator fun invoke(jsonString: String, mergeWithExisting: Boolean = true): Result<ImportSummary> {
+    suspend operator fun invoke(jsonString: String): Result<ImportSummary> {
         return try {
             val backup = decodeBackup(jsonString)
             
-            Timber.i("Importing ${backup.binLocations.size} bin locations (version ${backup.version}, merge=$mergeWithExisting)")
-            
-            // If not merging, we could optionally clear existing bins first
-            // For now, we'll always merge to avoid data loss
+            Timber.i("Importing ${backup.binLocations.size} bin locations (version ${backup.version})")
             
             var importedCount = 0
             val existingBins = repository.getAllBinLocations()
