@@ -8,8 +8,8 @@ updates:
       interval: "weekly"
 
   # The Kotlin Gradle plugins (android, Compose compiler, serialization), kotlin-reflect, and KSP
-  # have to move together, so they come in one grouped pull request. CI does not build the app:
-  # build and test a Dependabot branch locally before merging it.
+  # have to move together, so they come in one grouped pull request. Dependabot regenerates
+  # app/gradle.lockfile in the same pull request, and the Android workflow builds and unit-tests it.
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:

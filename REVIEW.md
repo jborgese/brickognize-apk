@@ -20,9 +20,9 @@ Report at most five Nits per review; the verdict-line tally counts all of them, 
 
 ## Do not report
 
-- Check statuses. CI here runs only the security scan; nothing builds or tests the app, so a compile error or a test the diff will break is in scope; see "Always check".
+- Check statuses. CI builds the debug APK and runs the unit tests and lint (`.github/workflows/android.yml`), plus the security scan. It does not run the instrumented tests, so an instrumented test the diff will break is in scope; see "Always check".
 - Formatting — never worth a review round trip (no formatter is configured; `kotlin.code.style=official` sets the IDE style), including existing wildcard imports
-- Generated artifacts: the schema JSON in `app/schemas/` (Room writes it; only check that a migration PR includes it) and `gradle/wrapper/gradle-wrapper.jar`
+- Generated artifacts: the schema JSON in `app/schemas/` (Room writes it; only check that a migration PR includes it), `app/gradle.lockfile` (Gradle writes it; only check that a dependency change includes it), and `gradle/wrapper/gradle-wrapper.jar`
 - Missing test coverage on documentation or config-only changes
 
 ## Always check

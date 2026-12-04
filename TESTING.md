@@ -164,15 +164,7 @@ class YourScreenTest {
 
 ## Continuous Integration
 
-For CI/CD pipelines, add to your workflow:
-
-```yaml
-- name: Run Unit Tests
-  run: ./gradlew test
-
-- name: Run Instrumented Tests
-  run: ./gradlew connectedAndroidTest
-```
+`.github/workflows/android.yml` runs `./gradlew testDebugUnitTest lintDebug assembleDebug` on pull requests and on pushes to `main`. Instrumented tests do not run in CI; run `./gradlew connectedAndroidTest` locally.
 
 ## Coverage
 

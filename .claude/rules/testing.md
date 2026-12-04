@@ -14,7 +14,7 @@ Apply when writing or reviewing tests. Cross-cutting principles (test logic at t
 - Instrumented tests run with JUnit 4 under `HiltTestRunner`, using Compose UI tests and `room-testing`: `./gradlew connectedAndroidTest`, or `./gradlew pixel6Api35DebugAndroidTest` headless. They go in `app/src/androidTest/`. They do not build on `main` until Hilt is upgraded; see `AGENTS.md` → Commands → Testing before relying on them.
 - Unit tests use JUnit 5 (`org.junit.jupiter.api.Test`). JUnit 4 is on the unit-test classpath but the vintage engine is not, so a JUnit 4 `@Test` in `app/src/test/` compiles and silently never runs.
 - Use the stack above and do not add a second one. Robolectric is declared in the build but unused; do not start using it without asking.
-- Add or update tests in the same PR as the feature or fix. CI does not run them, so run them yourself.
+- Add or update tests in the same PR as the feature or fix. CI runs the unit tests but not the instrumented tests, so run those yourself.
 
 ## What to Test
 
