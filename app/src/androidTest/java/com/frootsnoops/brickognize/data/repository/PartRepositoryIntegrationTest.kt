@@ -29,6 +29,7 @@ class PartRepositoryIntegrationTest {
         ).allowMainThreadQueries().build()
 
         partRepository = PartRepository(
+            database,
             database.partDao(),
             database.binLocationDao()
         )

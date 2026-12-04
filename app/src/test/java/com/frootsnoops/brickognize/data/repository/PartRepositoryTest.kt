@@ -41,7 +41,7 @@ class PartRepositoryTest {
     fun setup() {
         partDao = mockk()
         binLocationDao = mockk()
-        repository = PartRepository(partDao, binLocationDao)
+        repository = PartRepository(mockk(), partDao, binLocationDao)
     }
 
     @AfterEach

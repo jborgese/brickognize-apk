@@ -4,6 +4,8 @@ import com.frootsnoops.brickognize.data.local.entity.PartEntity
 import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.data.repository.PartRepository
 import com.frootsnoops.brickognize.domain.model.BinLocation
+import com.frootsnoops.brickognize.domain.model.BinLocationExport
+import com.frootsnoops.brickognize.domain.model.ImportSummary
 import com.frootsnoops.brickognize.domain.model.Result
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -51,30 +53,19 @@ class SampleExportRoundTripTest {
         out.deleteOnExit()
 
         // Now import into fresh repos
-        val binRepoImport = mockk<BinLocationRepository>()
         val partRepoImport = mockk<PartRepository>()
+        coEvery { partRepoImport.importBackup(any(), any()) } returns ImportSummary(binsImported = 2, partsImported = 3)
 
-        // Start with no bins; createBinLocation returns new IDs
-        coEvery { binRepoImport.getAllBinLocations() } returns emptyList()
-        coEvery { binRepoImport.createBinLocation("A1", any()) } returns 100L
-        coEvery { binRepoImport.createBinLocation("B2", any()) } returns 200L
-        coEvery { partRepoImport.upsertParts(any()) } returns Unit
-        coEvery { partRepoImport.updatePartBinLocations(any(), any(), any()) } returns Unit
-
-        val importUseCase = ImportBinLocationsUseCase(binRepoImport, partRepoImport)
+        val importUseCase = ImportBinLocationsUseCase(partRepoImport)
         val importResult = importUseCase(json)
         assertTrue(importResult is Result.Success)
 
         // Verify calls
-        coVerify { binRepoImport.createBinLocation("A1", "Top shelf") }
-        coVerify { binRepoImport.createBinLocation("B2", null) }
-        coVerify { partRepoImport.upsertParts(match { list ->
-            val a1Assigned = list.count { it.binLocationId == 100L }
-            val unassigned = list.count { it.binLocationId == null }
-            a1Assigned == 2 && unassigned == 1 && list.size == 3
-        }) }
-        coVerify { partRepoImport.updatePartBinLocations("3001", listOf(100L), any()) }
-        coVerify { partRepoImport.updatePartBinLocations("3023", listOf(100L), any()) }
-        coVerify { partRepoImport.updatePartBinLocations("3002", emptyList(), any()) }
+        coVerify {
+            partRepoImport.importBackup(
+                listOf(BinLocationExport("A1", "Top shelf", 1111L), BinLocationExport("B2", null, 2222L)),
+                match { list -> list.map { it.id to it.binLabels } == listOf("3001" to listOf("A1"), "3023" to listOf("A1"), "3002" to emptyList()) }
+            )
+        }
     }
 }
