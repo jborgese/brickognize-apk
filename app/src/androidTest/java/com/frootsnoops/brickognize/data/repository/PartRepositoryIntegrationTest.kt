@@ -87,11 +87,13 @@ class PartRepositoryIntegrationTest {
         val bin = BinLocationEntity(label = "B2", description = "Second bin")
         val binId = database.binLocationDao().insertBinLocation(bin)
         
-        val part1 = PartEntity(id = "p1", name = "Part 1", type = "part", binLocationId = binId)
-        val part2 = PartEntity(id = "p2", name = "Part 2", type = "part", binLocationId = binId)
-        val part3 = PartEntity(id = "p3", name = "Part 3", type = "part", binLocationId = null)
+        val part1 = PartEntity(id = "p1", name = "Part 1", type = "part")
+        val part2 = PartEntity(id = "p2", name = "Part 2", type = "part")
+        val part3 = PartEntity(id = "p3", name = "Part 3", type = "part")
         
         partRepository.upsertParts(listOf(part1, part2, part3))
+        partRepository.updatePartBinLocation("p1", binId)
+        partRepository.updatePartBinLocation("p2", binId)
 
         // When
         val partsInBin = partRepository.getPartsByBinLocationFlow(binId).first()

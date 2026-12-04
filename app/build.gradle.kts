@@ -34,6 +34,10 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+
     signingConfigs {
         create("release") {
             val localProps = Properties().apply {
@@ -142,8 +146,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
     // Hilt - Latest version
-    implementation("com.google.dagger:hilt-android:2.52")
-    ksp("com.google.dagger:hilt-android-compiler:2.52")
+    implementation("com.google.dagger:hilt-android:2.53.1")
+    ksp("com.google.dagger:hilt-android-compiler:2.53.1")
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
     // Room - Latest version
@@ -207,10 +211,10 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-reflect:2.1.10")
     
     // Hilt testing
-    testImplementation("com.google.dagger:hilt-android-testing:2.52")
-    kspTest("com.google.dagger:hilt-android-compiler:2.52")
-    androidTestImplementation("com.google.dagger:hilt-android-testing:2.52")
-    kspAndroidTest("com.google.dagger:hilt-android-compiler:2.52")
+    testImplementation("com.google.dagger:hilt-android-testing:2.53.1")
+    kspTest("com.google.dagger:hilt-android-compiler:2.53.1")
+    androidTestImplementation("com.google.dagger:hilt-android-testing:2.53.1")
+    kspAndroidTest("com.google.dagger:hilt-android-compiler:2.53.1")
     
     // Room testing
     testImplementation("androidx.room:room-testing:$roomVersion")

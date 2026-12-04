@@ -4,6 +4,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
+import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +28,8 @@ class HomeScreenTest {
                 HomeScreen(
                     onNavigateToScan = { scanClicked = true },
                     onNavigateToHistory = { historyClicked = true },
-                    onNavigateToBins = { binsClicked = true }
+                    onNavigateToBins = { binsClicked = true },
+                    viewModel = mockk(relaxed = true)
                 )
             }
         }
@@ -50,7 +52,8 @@ class HomeScreenTest {
                 HomeScreen(
                     onNavigateToScan = { scanClicked = true },
                     onNavigateToHistory = {},
-                    onNavigateToBins = {}
+                    onNavigateToBins = {},
+                    viewModel = mockk(relaxed = true)
                 )
             }
         }
@@ -72,7 +75,8 @@ class HomeScreenTest {
                 HomeScreen(
                     onNavigateToScan = {},
                     onNavigateToHistory = { historyClicked = true },
-                    onNavigateToBins = {}
+                    onNavigateToBins = {},
+                    viewModel = mockk(relaxed = true)
                 )
             }
         }
@@ -94,7 +98,8 @@ class HomeScreenTest {
                 HomeScreen(
                     onNavigateToScan = {},
                     onNavigateToHistory = {},
-                    onNavigateToBins = { binsClicked = true }
+                    onNavigateToBins = { binsClicked = true },
+                    viewModel = mockk(relaxed = true)
                 )
             }
         }
@@ -113,7 +118,8 @@ class HomeScreenTest {
                 HomeScreen(
                     onNavigateToScan = {},
                     onNavigateToHistory = {},
-                    onNavigateToBins = {}
+                    onNavigateToBins = {},
+                    viewModel = mockk(relaxed = true)
                 )
             }
         }
@@ -132,12 +138,13 @@ class HomeScreenTest {
                 HomeScreen(
                     onNavigateToScan = {},
                     onNavigateToHistory = {},
-                    onNavigateToBins = {}
+                    onNavigateToBins = {},
+                    viewModel = mockk(relaxed = true)
                 )
             }
         }
 
         // Verify accessibility
-        composeTestRule.onNodeWithContentDescription("Navigate").assertExists()
+        composeTestRule.onAllNodesWithContentDescription("Navigate").assertCountEquals(2)
     }
 }

@@ -69,7 +69,7 @@ class BinsBackNavigationTest {
         pressBack()
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Sort by:").assertExists()
+        composeTestRule.onNodeWithContentDescription("Delete bin $targetBinLabel").assertIsDisplayed()
         composeTestRule.onNodeWithText("Brickognize").assertDoesNotExist()
         composeTestRule.onNodeWithText(targetBinLabel).assertIsDisplayed()
         composeTestRule.onNodeWithText(firstBinLabel).assertDoesNotExist()
