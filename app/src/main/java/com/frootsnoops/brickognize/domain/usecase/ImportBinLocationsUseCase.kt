@@ -84,22 +84,16 @@ class ImportBinLocationsUseCase @Inject constructor(
                         updatedAt = pe.updatedAt
                     )
                 }
-                try {
-                    partRepository.upsertParts(entities)
-                    entities.forEach { entity ->
-                        val binIds = assignmentsByPartId[entity.id].orEmpty()
-                        partRepository.updatePartBinLocations(
-                            partId = entity.id,
-                            binLocationIds = binIds,
-                            updatedAt = entity.updatedAt
-                        )
-                    }
-                    partsImported = entities.size
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to upsert parts during import")
+                partRepository.upsertParts(entities)
+                entities.forEach { entity ->
+                    val binIds = assignmentsByPartId[entity.id].orEmpty()
+                    partRepository.updatePartBinLocations(
+                        partId = entity.id,
+                        binLocationIds = binIds,
+                        updatedAt = entity.updatedAt
+                    )
                 }
+                partsImported = entities.size
             }
 
             Timber.i("Successfully imported $importedCount bin locations and $partsImported parts")
