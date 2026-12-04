@@ -16,6 +16,7 @@ import com.frootsnoops.brickognize.domain.model.RecognitionResult
 import com.frootsnoops.brickognize.domain.model.RecognitionType
 import com.frootsnoops.brickognize.domain.model.Result
 import com.frootsnoops.brickognize.util.toMultipartBody
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -153,6 +154,8 @@ class BrickognizeRepository @Inject constructor(
             }
 
             Result.Success(recognitionResult)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to recognize image")
             Result.Error(e)
@@ -180,6 +183,8 @@ class BrickognizeRepository @Inject constructor(
             val body = api.sendFeedback(request)
             Timber.i("Feedback submitted: status=${body.status}, message=${body.message}")
             Result.Success(body)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to submit feedback")
             Result.Error(e)

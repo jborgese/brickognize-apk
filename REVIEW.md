@@ -37,7 +37,7 @@ Report at most five Nits per review; the verdict-line tally counts all of them, 
 - When a diff introduces a new shared pattern other code is expected to follow — a new shared package, infrastructure construct, middleware, error type, or cross-feature helper — and does not update `docs/CODING_STANDARDS.md` or the relevant `.claude/rules/*.md`, flag it as a Nit naming the doc that should mention it
 - Tests keep pace with the diff. If the change alters values or behavior that existing tests assert on (unit or instrumented) and the diff does not update those tests, flag it as Important — it predicts a CI failure. If the diff adds meaningful new logic that no test touches, say so. In both cases state plainly, in one sentence, which test file(s) need to be added or updated and why.
 
-- New code that catches `Exception` around suspending calls rethrows `CancellationException` first (Important when it breaks cancellation of a running scan or upload). Do not flag the existing catch blocks listed in `docs/CODING_STANDARDS.md` → Legacy.
+- New code that catches `Exception` around suspending calls rethrows `CancellationException` first (Important when it breaks cancellation of a running scan or upload).
 - Logging goes through Timber; flag new `android.util.Log` or `println` calls (Nit), except inside `util/CrashReportingTree.kt`, which forwards to `Log` on purpose. Flag request bodies, images, or personal data in release logs as Important.
 - New IO (file, database, network) inside a composable, rather than in the ViewModel, is a Nit; the existing case in `ui/bins/BinsScreen.kt` is not a finding.
 

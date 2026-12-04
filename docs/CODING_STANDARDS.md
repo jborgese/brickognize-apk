@@ -24,7 +24,7 @@ Paths below are relative to `app/src/main/java/com/frootsnoops/brickognize/` unl
 
 | Surface | Default anchors | Specialized or legacy anchors |
 |---------|-----------------|-------------------------------|
-| Screen + ViewModel | `ui/history/HistoryScreen.kt`, `ui/history/HistoryViewModel.kt` | `ui/scan/ScanViewModel.kt` for a sealed UI state and the only `CancellationException` rethrow |
+| Screen + ViewModel | `ui/history/HistoryScreen.kt`, `ui/history/HistoryViewModel.kt` | `ui/scan/ScanViewModel.kt` for a sealed UI state and a `CancellationException` rethrow |
 | Shared composables | `ui/components/ErrorCard.kt`, `ui/components/BrickPartImage.kt` | |
 | Use case | `domain/usecase/GetAllBinLocationsUseCase.kt` (a `Flow` read) | `domain/usecase/AssignBinToPartUseCase.kt` for a write that returns `Result` |
 | Repository | `data/repository/BinLocationRepository.kt`, bound in `di/RepositoryModule.kt` | `data/repository/BrickognizeRepository.kt` for the network calls |
@@ -163,7 +163,6 @@ When no row covers the case: match the file you are editing, use the canonical r
 | Area | Existing inconsistency | What to do |
 |------|------------------------|------------|
 | REPLACE writes | `PartDao.upsertPart`, `BinLocationDao.insertBinLocation`, and `ScanDao.insertScan` still use `OnConflictStrategy.REPLACE` on parent tables | Do not call them for rows that may already exist, and add no new REPLACE writes; use insert-if-absent plus update |
-| Cancellation | Most of the 19 broad `catch (e: Exception)` blocks in `main` wrap suspending calls and swallow `CancellationException`; only `ScanViewModel` and `BinsViewModel.writeExportFile` rethrow it first | New code rethrows `CancellationException` before a broad catch; leave untouched code alone |
 | Error messages | Some `Result.Error` messages embed `e.message` | New code maps errors with `toUserError()` |
 | Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, and `ExportFileWriter` | Match the file; do not convert to injected dispatchers piecemeal |
 | State collection | Screens collect with `collectAsState()` | New screens use `collectAsStateWithLifecycle()` (`lifecycle-runtime-compose` is already a dependency); do not convert untouched screens |

@@ -84,6 +84,8 @@ class BinsViewModel @Inject constructor(
                         val parts = try {
                             // Get the first emission (current value) instead of collecting continuously
                             getPartsByBinUseCase(bin.id).first().take(5)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             Timber.e(e, "Failed to load preview parts for bin ${bin.id}")
                             emptyList()
@@ -208,6 +210,8 @@ class BinsViewModel @Inject constructor(
                 // Refresh the bins list
                 loadBins()
                 Timber.i("Bin deleted successfully: ${binLocation.label}")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to delete bin: ${binLocation.label}")
                 _uiState.update { it.copy(importMessage = "Failed to delete bin: ${e.message}") }
@@ -220,6 +224,8 @@ class BinsViewModel @Inject constructor(
             try {
                 Timber.i("Deleting part: ${part.id} from bin ${part.binLocation?.label}")
                 deletePartUseCase(part.id)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to delete part: ${part.id}")
                 _uiState.update { it.copy(importMessage = "Failed to delete part: ${e.message}") }

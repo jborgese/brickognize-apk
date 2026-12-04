@@ -15,6 +15,7 @@ import com.frootsnoops.brickognize.domain.usecase.ImportBinLocationsUseCase
 import com.frootsnoops.brickognize.util.ExportFileWriter
 import com.google.common.truth.Truth.assertThat
 import io.mockk.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -373,5 +374,16 @@ class BinsViewModelTest {
         val state = deletingViewModel.uiState.value
         assertThat(state.bins.map { it.binLocation.id }).containsExactly(bin2.id)
         assertThat(state.bins.map { it.binLocation.label }).doesNotContain(bin1.label)
+    }
+
+    @Test
+    @DisplayName("Cancelled bin delete reports no failure")
+    fun `cancelled deleteBin reports no failure`() = runTest {
+        coEvery { deleteBinLocationUseCase(bin1) } throws CancellationException("cancelled")
+
+        viewModel.deleteBin(bin1)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.importMessage).isNull()
     }
 }

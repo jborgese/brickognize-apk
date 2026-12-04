@@ -6,6 +6,7 @@ import com.frootsnoops.brickognize.data.local.entity.PartEntity
 import com.frootsnoops.brickognize.domain.model.BinLocationsBackup
 import com.frootsnoops.brickognize.domain.model.ImportSummary
 import com.frootsnoops.brickognize.domain.model.Result
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 import javax.inject.Inject
@@ -95,6 +96,8 @@ class ImportBinLocationsUseCase @Inject constructor(
                         )
                     }
                     partsImported = entities.size
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to upsert parts during import")
                 }
@@ -102,6 +105,8 @@ class ImportBinLocationsUseCase @Inject constructor(
 
             Timber.i("Successfully imported $importedCount bin locations and $partsImported parts")
             Result.Success(ImportSummary(binsImported = importedCount, partsImported = partsImported))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to import bin locations")
             Result.Error(e, "Failed to import bin locations: ${e.message}")

@@ -7,10 +7,12 @@ import com.frootsnoops.brickognize.domain.model.Result
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class ImportBinLocationsUseCaseTest {
     
@@ -115,5 +117,14 @@ class ImportBinLocationsUseCaseTest {
         
         // Then
         assertTrue(result is Result.Error)
+    }
+
+    @Test
+    fun `import rethrows cancellation instead of returning an error`() = runTest {
+        val jsonString = """{ "exportedAt": 1, "binLocations": [{ "label": "A1", "createdAt": 1000 }] }"""
+        coEvery { repository.getAllBinLocations() } returns emptyList()
+        coEvery { repository.createBinLocation(any(), any()) } throws CancellationException("cancelled")
+
+        assertThrows<CancellationException> { useCase(jsonString) }
     }
 }
