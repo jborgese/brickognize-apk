@@ -363,7 +363,7 @@ if (BuildConfig.DEBUG) {
    ./gradlew clean
    ```
 
-2. **Check JDK version** (should be 17+):
+2. **Check JDK version** (should be 17; newer JDKs such as 25 cannot run Gradle 8.9):
    ```sh
    java -version
    ```

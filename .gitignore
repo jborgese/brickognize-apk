@@ -102,8 +102,15 @@ lint/tmp/
 # Android Profiling
 *.hprof
 
-# Claude
-.claude/
+# Claude: share only rules and skills; everything else under .claude/ (local settings, launch configs, worktrees) stays out
+.claude/*
+!.claude/rules/
+!.claude/skills/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
 
 # VS Code
 .vscode/

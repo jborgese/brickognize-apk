@@ -1,0 +1,22 @@
+# Opens weekly version-update pull requests for the pinned GitHub Actions and the Gradle dependencies.
+# No cooldown is set, and Dependabot security updates are off in the repo settings (docs/REPO_HYGIENE.md).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # The Kotlin Gradle plugins (android, Compose compiler, serialization), kotlin-reflect, and KSP
+  # have to move together, so they come in one grouped pull request. CI does not build the app:
+  # build and test a Dependabot branch locally before merging it.
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      kotlin-toolchain:
+        patterns:
+          - "org.jetbrains.kotlin.*"
+          - "org.jetbrains.kotlin:*"
+          - "com.google.devtools.ksp*"

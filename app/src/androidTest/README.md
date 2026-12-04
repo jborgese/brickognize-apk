@@ -69,10 +69,8 @@ Full app flow tests using `createAndroidComposeRule()`:
 ./gradlew connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.frootsnoops.brickognize.ui.home.HomeScreenTest
 ```
 
-#### Run tests with coverage:
-```bash
-./gradlew connectedAndroidTest -Pcoverage
-```
+#### Coverage:
+Not configured yet; see the Coverage section of `TESTING.md`.
 
 ### View Reports
 After running tests, reports are generated at:

@@ -32,7 +32,7 @@ You need to create a migration when you:
 
 1. **Update entity class** with your schema change
 2. **Increment version** in `BrickDatabase.kt`
-3. **Uncomment migration** in `DatabaseMigrations.kt` (or create new one)
+3. **Add a new migration** in `DatabaseMigrations.kt`
 4. **Update `ALL_MIGRATIONS`** array
 5. **Write test** in `DatabaseMigrationsTest.kt`
 6. **Build project** to export schema
@@ -45,7 +45,7 @@ See `/MIGRATION_GUIDE.md` for detailed instructions.
 | Version | From | To | Description | Status |
 |---------|------|----|-----------|----|
 | 1 | - | 1 | Initial schema | ✅ Released |
-| 2 | 1 | 2 | Example: Add color to bins | 📝 Template |
+| 2 | 1 | 2 | Part–bin assignments (many-to-many) | ✅ Released |
 | 3 | 2 | 3 | Example: Add tags system | 📝 Template |
 
 ## ⚠️ Important Rules
@@ -62,10 +62,10 @@ Run migration tests:
 
 ```bash
 # All migration tests
-./gradlew :app:connectedAndroidTest --tests DatabaseMigrationsTest
+./gradlew :app:connectedAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.frootsnoops.brickognize.data.local.DatabaseMigrationsTest"
 
 # Specific migration
-./gradlew :app:connectedAndroidTest --tests DatabaseMigrationsTest.migrate1To2_preservesBinLocationData
+./gradlew :app:connectedAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.frootsnoops.brickognize.data.local.DatabaseMigrationsTest#migrate1To2_preservesPartAssignments"
 ```
 
 ## 📚 Resources
@@ -91,6 +91,6 @@ Run migration tests:
 
 ---
 
-**Last Updated:** December 3, 2025  
-**Current Version:** 1  
+**Last Updated:** December 4, 2026  
+**Current Version:** 2  
 **Maintainer:** See MIGRATION_GUIDE.md

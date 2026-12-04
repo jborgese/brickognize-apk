@@ -37,7 +37,7 @@ data class BinLocationEntity(
 ```kotlin
 @Database(
     entities = [...],
-    version = 2,  // Changed from 1
+    version = 3,  // Changed from 2
     exportSchema = true
 )
 abstract class BrickDatabase : RoomDatabase() {
@@ -47,10 +47,10 @@ abstract class BrickDatabase : RoomDatabase() {
 
 ### 3. **Create Migration**
 
-In `DatabaseMigrations.kt`, uncomment and modify the appropriate migration:
+In `DatabaseMigrations.kt`, add a migration from the current version to the new one:
 
 ```kotlin
-val MIGRATION_1_2 = object : Migration(1, 2) {
+val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL(
             "ALTER TABLE bin_locations ADD COLUMN color TEXT DEFAULT '#2196F3' NOT NULL"
@@ -61,12 +61,12 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
 
 ### 4. **Add Migration to DatabaseModule**
 
-Uncomment the migration in `ALL_MIGRATIONS` array:
+Add the migration to the `ALL_MIGRATIONS` array:
 
 ```kotlin
 val ALL_MIGRATIONS = arrayOf(
-    MIGRATION_1_2,  // Uncommented
-    // MIGRATION_2_3,
+    MIGRATION_1_2,
+    MIGRATION_2_3,  // New
 )
 ```
 
@@ -76,18 +76,15 @@ In `DatabaseMigrationsTest.kt`:
 
 ```kotlin
 @Test
-fun migrate1To2_preservesData() = runTest {
-    // Create v1 database
-    helper.createDatabase(TEST_DB, 1).apply {
+fun migrate2To3_preservesData() = runTest {
+    // Create v2 database
+    helper.createDatabase(TEST_DB, 2).apply {
         execSQL("INSERT INTO bin_locations (label, description, created_at) VALUES ('Bin A', 'Test', 1000)")
         close()
     }
     
-    // Run migration
-    helper.runMigrationsAndValidate(TEST_DB, 2, true, DatabaseMigrations.MIGRATION_1_2)
-    
-    // Verify data preserved and new column exists
-    helper.runMigrationsAndValidate(TEST_DB, 2, true).apply {
+    // Run migration, then verify data preserved and new column exists
+    helper.runMigrationsAndValidate(TEST_DB, 3, true, DatabaseMigrations.MIGRATION_2_3).apply {
         query("SELECT * FROM bin_locations").use { cursor ->
             assertThat(cursor.moveToFirst()).isTrue()
             assertThat(cursor.getString(cursor.getColumnIndex("label"))).isEqualTo("Bin A")
@@ -171,10 +168,12 @@ database.execSQL("CREATE INDEX ...")
 
 ## Testing Migrations
 
-### Unit Test (Fast)
+### Instrumented Test
+
+`DatabaseMigrationsTest` is an instrumented test, so it runs on a device or emulator, not on the JVM:
 
 ```bash
-./gradlew :app:testDebugUnitTest --tests DatabaseMigrationsTest
+./gradlew :app:connectedAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.frootsnoops.brickognize.data.local.DatabaseMigrationsTest"
 ```
 
 ### Integration Test (Real Device)
@@ -197,12 +196,12 @@ adb shell am start -n com.frootsnoops.brickognize/.MainActivity
 
 ## Migration History
 
-### Version 1 → 2 (Not Yet Released)
+### Version 1 → 2
 
-**Date:** TBD  
+**Date:** 2026-02-21  
 **Changes:**
-- Example: Added `color` column to `bin_locations` table
-- Example: Default color is `#2196F3` (blue)
+- Added the `part_bin_assignments` join table, so a part can be in several bins
+- Copied each part's existing `parts.bin_location_id` into the new table
 
 **Migration:** `MIGRATION_1_2`
 
@@ -229,7 +228,7 @@ adb shell am start -n com.frootsnoops.brickognize/.MainActivity
 
 **Cause:** Migration not added to `ALL_MIGRATIONS` array.
 
-**Fix:** Uncomment migration in `DatabaseMigrations.kt` and add to array.
+**Fix:** Add the migration to `ALL_MIGRATIONS` in `DatabaseMigrations.kt`.
 
 ### App crashes on update
 
@@ -273,6 +272,6 @@ database.execSQL("UPDATE parts SET new_type = UPPER(type)")
 
 ---
 
-**Last Updated:** December 3, 2025  
-**Current Database Version:** 1  
-**Next Planned Version:** 2 (when needed)
+**Last Updated:** December 4, 2026  
+**Current Database Version:** 2  
+**Next Planned Version:** 3 (when needed)

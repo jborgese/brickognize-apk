@@ -12,7 +12,7 @@ This project uses modern Android testing practices with JUnit 5 and supporting l
 - **Truth** - Fluent assertions library from Google
 - **Turbine** - Testing library for Kotlin Flow
 - **Coroutines Test** - Testing utilities for coroutines
-- **Robolectric** - Fast Android unit tests without emulator
+- **Robolectric** - declared in the build, but no test uses it yet
 
 **Integration Tests** (`src/androidTest/`)
 - **Room In-Memory Database** - Test database operations
@@ -34,7 +34,7 @@ This project uses modern Android testing practices with JUnit 5 and supporting l
 
 **Run specific test class:**
 ```bash
-./gradlew test --tests com.frootsnoops.brickognize.ui.scan.ScanViewModelTest
+./gradlew testDebugUnitTest --tests com.frootsnoops.brickognize.ui.scan.ScanViewModelTest
 ```
 
 **Run all instrumented tests (requires emulator/device):**
@@ -42,10 +42,7 @@ This project uses modern Android testing practices with JUnit 5 and supporting l
 ./gradlew connectedAndroidTest
 ```
 
-**Run with coverage report:**
-```bash
-./gradlew testDebugUnitTest jacocoTestReport
-```
+**Coverage:** not configured yet; see [Coverage](#coverage).
 
 ## Test Structure
 
@@ -132,7 +129,7 @@ class YourScreenTest {
         }
 
         composeTestRule.onNodeWithText("Expected Text").assertExists()
-        composeTestRule.onNodeWithTag("button").performClick()
+        composeTestRule.onNodeWithText("Scan").performClick()
     }
 }
 ```
@@ -155,10 +152,10 @@ class YourScreenTest {
 ./gradlew test --info
 
 # Run only ViewModel tests
-./gradlew test --tests "*.ui.*ViewModelTest"
+./gradlew testDebugUnitTest --tests "*.ui.*ViewModelTest"
 
 # Run only use case tests
-./gradlew test --tests "*.usecase.*Test"
+./gradlew testDebugUnitTest --tests "*.usecase.*Test"
 
 # Run tests and generate HTML report
 ./gradlew test
@@ -179,7 +176,7 @@ For CI/CD pipelines, add to your workflow:
 
 ## Coverage
 
-To enable code coverage, add to `app/build.gradle.kts`:
+Coverage is not configured. To add it, set these in `app/build.gradle.kts`:
 
 ```kotlin
 android {
@@ -192,10 +189,7 @@ android {
 }
 ```
 
-Then run:
-```bash
-./gradlew createDebugCoverageReport
-```
+Then `./gradlew createDebugUnitTestCoverageReport` reports unit-test coverage, and `./gradlew createDebugCoverageReport` reports instrumented-test coverage.
 
 ## Resources
 
