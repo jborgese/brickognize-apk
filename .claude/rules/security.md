@@ -9,6 +9,7 @@ In this app there is no sign-in and no server of its own; the trust boundaries a
 - The FileProvider shares only `cache/camera_images/` and `cache/exports/` (`res/xml/file_paths.xml`).
 - The API base URL is a constant in `di/NetworkModule.kt`; the API needs no key.
 - An imported backup JSON is untrusted input. Today the import checks only that it has bin locations (`ui/bins/BinsScreen.kt` reads the whole file), so new import code validates size and fields before writing to Room.
+- OSV-Scanner checks `app/gradle.lockfile` (`.github/workflows/security.yml`). A finding accepted on purpose is a `[[PackageOverrides]]` entry in `app/osv-scanner.toml` for one package version, with a reason and an `effectiveUntil` date, so the scan fails again when that version changes or the date passes.
 - Release-signing values live in the git-ignored `local.properties`. The app reads no environment variables, so the repo has no `.env.example`.
 
 ## Trust Boundaries
