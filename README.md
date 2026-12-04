@@ -56,7 +56,7 @@ app/src/main/java/com/frootsnoops/brickognize/
 
 ### Prerequisites
 
-- JDK 17 or higher
+- JDK 17 (newer JDKs such as 25 cannot run the Gradle 8.9 wrapper)
 - Android SDK with API 35 (Android 15)
 - Git (optional)
 
