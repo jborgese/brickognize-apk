@@ -162,10 +162,9 @@ When no row covers the case: match the file you are editing, use the canonical r
 
 | Area | Existing inconsistency | What to do |
 |------|------------------------|------------|
-| Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, and `ExportFileWriter` | Match the file; do not convert to injected dispatchers piecemeal |
+| Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, `ExportFileWriter`, and `BackupFileReader` | Match the file; do not convert to injected dispatchers piecemeal |
 | State collection | Screens collect with `collectAsState()` | New screens use `collectAsStateWithLifecycle()` (`lifecycle-runtime-compose` is already a dependency); do not convert untouched screens |
 | `modifier` parameters | Only the shared composables in `ui/components/` and `BrickognizeNavGraph` take a `modifier` | New reusable composables take `modifier: Modifier = Modifier` |
-| IO in a composable | `ui/bins/BinsScreen.kt` reads the import file inside the composable | New file, database, and network work goes through the ViewModel |
 | Entities above repositories | `ImportBinLocationsUseCase` builds `PartEntity` objects, and `ExportBinLocationsUseCase` calls `getAllPartEntities()` | New code maps entities to domain models inside the repository |
 | Repository wiring | Repositories have `@Inject constructor` and are also `@Provides`-bound in `di/RepositoryModule.kt` | Match the existing pattern for a new repository until this is cleaned up |
 | Use case return types | `DeletePartUseCase` and `DeleteBinLocationUseCase` return `Unit`; `SubmitFeedbackUseCase` returns `FeedbackResponseDto` | New write use cases return `Result` of a domain type |

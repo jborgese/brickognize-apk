@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
+import com.frootsnoops.brickognize.domain.model.ImportSummary
 import com.frootsnoops.brickognize.domain.model.Result
 import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.domain.model.toUserError
@@ -15,6 +16,7 @@ import com.frootsnoops.brickognize.domain.usecase.DeletePartUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetAllBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetPartsByBinUseCase
 import com.frootsnoops.brickognize.domain.usecase.ImportBinLocationsUseCase
+import com.frootsnoops.brickognize.util.BackupFileReader
 import com.frootsnoops.brickognize.util.ExportFileWriter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import timber.log.Timber
@@ -56,7 +58,8 @@ class BinsViewModel @Inject constructor(
     private val importBinLocationsUseCase: ImportBinLocationsUseCase,
     private val deletePartUseCase: DeletePartUseCase,
     private val deleteBinLocationUseCase: DeleteBinLocationUseCase,
-    private val exportFileWriter: ExportFileWriter
+    private val exportFileWriter: ExportFileWriter,
+    private val backupFileReader: BackupFileReader
 ) : ViewModel() {
     
     private val _uiState = MutableStateFlow(BinsUiState(isLoading = true))
@@ -167,9 +170,9 @@ class BinsViewModel @Inject constructor(
         _uiState.update { it.copy(exportFileUri = null) }
     }
 
-    fun importBinLocations(jsonString: String) {
+    fun importBinLocations(uri: Uri) {
         viewModelScope.launch {
-            when (val result = importBinLocationsUseCase(jsonString)) {
+            when (val result = importBackupFile(uri)) {
                 is Result.Success -> {
                     val summary = result.data
                     Timber.i("Import successful: ${summary.binsImported} bins and ${summary.partsImported} parts imported")
@@ -189,6 +192,18 @@ class BinsViewModel @Inject constructor(
                 }
             }
         }
+    }
+    
+    private suspend fun importBackupFile(uri: Uri): Result<ImportSummary> {
+        val json = try {
+            backupFileReader.readBinLocationsBackup(uri)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to read import file")
+            return Result.Error(e)
+        }
+        return importBinLocationsUseCase(json)
     }
     
     fun clearExportMessage() {

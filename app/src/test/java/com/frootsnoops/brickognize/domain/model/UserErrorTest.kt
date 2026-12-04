@@ -195,6 +195,15 @@ class UserErrorTest {
     }
     
     @Test
+    @DisplayName("InvalidBackupException converts to InvalidBackup error without its detail")
+    fun `invalid backup exception converts to invalid backup error`() {
+        val userError = InvalidBackupException("Backup has no bin locations").toUserError()
+
+        assertThat(userError).isInstanceOf(UserError.InvalidBackup::class.java)
+        assertThat(userError.message).doesNotContain("Backup has no bin locations")
+    }
+    
+    @Test
     @DisplayName("Unknown exception converts to Unknown error")
     fun `unknown exception converts to unknown error`() {
         val exception = RuntimeException("Something unexpected")

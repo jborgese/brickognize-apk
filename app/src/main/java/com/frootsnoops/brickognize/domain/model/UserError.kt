@@ -51,6 +51,13 @@ sealed class UserError {
         override val icon: ErrorIcon = ErrorIcon.STORAGE
     ) : UserError()
     
+    data class InvalidBackup(
+        override val title: String = "Can't Import Backup",
+        override val message: String,
+        override val actionText: String? = null,
+        override val icon: ErrorIcon = ErrorIcon.STORAGE
+    ) : UserError()
+    
     data class Unknown(
         override val title: String = "Something Went Wrong",
         override val message: String,
@@ -65,6 +72,8 @@ sealed class UserError {
  * to a network error.
  */
 class InvalidImageException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+class InvalidBackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
  * Icons to use with error messages (Material Icons).
@@ -92,6 +101,10 @@ fun Throwable.toUserError(): UserError = when (this) {
     
     is InvalidImageException -> UserError.InvalidImage(
         message = "This image couldn't be read. It may be damaged or in an unsupported format. Try another photo."
+    )
+    
+    is InvalidBackupException -> UserError.InvalidBackup(
+        message = "This file isn't a Brickognize backup, or it's damaged or too large. Choose a file exported from Bin Locations."
     )
     
     // File/storage issues (must be before IOException since FileNotFoundException extends it)

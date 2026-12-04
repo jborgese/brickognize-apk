@@ -39,7 +39,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.ui.components.BrickPartImage
 import com.frootsnoops.brickognize.ui.components.ErrorCard
-import timber.log.Timber
 import java.util.Locale
 import com.frootsnoops.brickognize.util.naturalSortComparator
 
@@ -76,16 +75,7 @@ fun BinsScreen(
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        uri?.let {
-            try {
-                val jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                if (jsonString != null) {
-                    viewModel.importBinLocations(jsonString)
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to read import file")
-            }
-        }
+        uri?.let { viewModel.importBinLocations(it) }
     }
     
     // Handle export messages

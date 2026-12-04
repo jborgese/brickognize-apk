@@ -96,7 +96,20 @@ Technical Exception → UserError → UI Component → User Action
 - `FileNotFoundException`
 - `SecurityException`
 
-### 6. Unknown Errors
+### 6. Invalid Backup
+
+**When:** An imported bin-locations backup is too large, isn't valid JSON, or has a missing or invalid field
+
+**User Sees:**
+- 💾 **Storage Alert Icon**
+- **Title:** "Can't Import Backup"
+- **Message:** "This file isn't a Brickognize backup, or it's damaged or too large. Choose a file exported from Bin Locations."
+- **Action:** "Dismiss"
+
+**Technical Causes:**
+- `InvalidBackupException`, thrown by `BackupFileReader` and `ImportBinLocationsUseCase`
+
+### 7. Unknown Errors
 
 **When:** Unexpected exceptions not covered above
 

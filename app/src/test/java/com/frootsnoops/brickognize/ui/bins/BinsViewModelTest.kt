@@ -5,6 +5,8 @@ import app.cash.turbine.test
 import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
+import com.frootsnoops.brickognize.domain.model.ImportSummary
+import com.frootsnoops.brickognize.domain.model.InvalidBackupException
 import com.frootsnoops.brickognize.domain.model.Result
 import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.domain.usecase.DeleteBinLocationUseCase
@@ -13,6 +15,7 @@ import com.frootsnoops.brickognize.domain.usecase.DeletePartUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetAllBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.GetPartsByBinUseCase
 import com.frootsnoops.brickognize.domain.usecase.ImportBinLocationsUseCase
+import com.frootsnoops.brickognize.util.BackupFileReader
 import com.frootsnoops.brickognize.util.ExportFileWriter
 import com.google.common.truth.Truth.assertThat
 import io.mockk.*
@@ -44,6 +47,7 @@ class BinsViewModelTest {
     private lateinit var deletePartUseCase: DeletePartUseCase
     private lateinit var deleteBinLocationUseCase: DeleteBinLocationUseCase
     private lateinit var exportFileWriter: ExportFileWriter
+    private lateinit var backupFileReader: BackupFileReader
     private val testDispatcher = StandardTestDispatcher()
 
     private val bin1CreatedAt = 1_000L
@@ -66,6 +70,7 @@ class BinsViewModelTest {
         deletePartUseCase = mockk(relaxed = true)
         deleteBinLocationUseCase = mockk(relaxed = true)
         exportFileWriter = mockk()
+        backupFileReader = mockk()
 
         every { getAllBinLocationsUseCase() } returns flowOf(listOf(bin1, bin2))
         every { binLocationRepository.getBinLatestPartUpdatesFlow() } returns flowOf(
@@ -85,7 +90,8 @@ class BinsViewModelTest {
             importBinLocationsUseCase,
             deletePartUseCase,
             deleteBinLocationUseCase,
-            exportFileWriter
+            exportFileWriter,
+            backupFileReader
         )
         testDispatcher.scheduler.advanceUntilIdle()
     }
@@ -194,7 +200,8 @@ class BinsViewModelTest {
             importBinLocationsUseCase,
             deletePartUseCase,
             deleteBinLocationUseCase,
-            exportFileWriter
+            exportFileWriter,
+            backupFileReader
         )
 
         newViewModel.uiState.test {
@@ -254,7 +261,8 @@ class BinsViewModelTest {
             importBinLocationsUseCase,
             deletePartUseCase,
             deleteBinLocationUseCase,
-            exportFileWriter
+            exportFileWriter,
+            backupFileReader
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -363,7 +371,8 @@ class BinsViewModelTest {
             importBinLocationsUseCase = importBinLocationsUseCase,
             deletePartUseCase = deletePartUseCase,
             deleteBinLocationUseCase = deleteBinLocationUseCase,
-            exportFileWriter = exportFileWriter
+            exportFileWriter = exportFileWriter,
+            backupFileReader = backupFileReader
         )
 
         testDispatcher.scheduler.advanceUntilIdle()
@@ -387,5 +396,34 @@ class BinsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.error).isNull()
+    }
+
+    @Test
+    @DisplayName("Import reads the picked file and reports what it imported")
+    fun `import reads picked file and reports summary`() = runTest {
+        val uri = mockk<Uri>()
+        coEvery { backupFileReader.readBinLocationsBackup(uri) } returns "{}"
+        coEvery { importBinLocationsUseCase("{}") } returns
+            Result.Success(ImportSummary(binsImported = 2, partsImported = 1))
+
+        viewModel.importBinLocations(uri)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.importMessage)
+            .isEqualTo("Successfully imported 2 bin locations and 1 part")
+        assertThat(viewModel.uiState.value.error).isNull()
+    }
+
+    @Test
+    @DisplayName("Import of a file the reader rejects shows an invalid-backup error and imports nothing")
+    fun `import of rejected file shows invalid backup error`() = runTest {
+        val uri = mockk<Uri>()
+        coEvery { backupFileReader.readBinLocationsBackup(uri) } throws InvalidBackupException("too large")
+
+        viewModel.importBinLocations(uri)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.error).isInstanceOf(UserError.InvalidBackup::class.java)
+        coVerify(exactly = 0) { importBinLocationsUseCase(any(), any()) }
     }
 }
