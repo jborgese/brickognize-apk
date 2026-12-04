@@ -6,7 +6,7 @@ In this app there is no sign-in and no server of its own; the trust boundaries a
 
 - Errors shown to users go through `Throwable.toUserError()` (`domain/model/UserError.kt`) and `ErrorCard`; see `ERROR_HANDLING_GUIDE.md`.
 - Logging goes through Timber (`TIMBER_LOGGING_GUIDE.md`). Release builds plant `CrashReportingTree`, which drops verbose, debug, and info logs; the OkHttp `BODY` logging interceptor is debug-only.
-- The FileProvider shares only `cache/camera_images/` (`res/xml/file_paths.xml`).
+- The FileProvider shares only `cache/camera_images/` and `cache/exports/` (`res/xml/file_paths.xml`).
 - The API base URL is a constant in `di/NetworkModule.kt`; the API needs no key.
 - An imported backup JSON is untrusted input. Today the import checks only that it has bin locations (`ui/bins/BinsScreen.kt` reads the whole file), so new import code validates size and fields before writing to Room.
 - Release-signing values live in the git-ignored `local.properties`. The app reads no environment variables, so the repo has no `.env.example`.

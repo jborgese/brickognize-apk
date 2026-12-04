@@ -1,0 +1,86 @@
+package com.frootsnoops.brickognize.domain.usecase
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.frootsnoops.brickognize.data.local.BrickDatabase
+import com.frootsnoops.brickognize.data.local.entity.PartEntity
+import com.frootsnoops.brickognize.data.local.entity.ScanCandidateEntity
+import com.frootsnoops.brickognize.data.local.entity.ScanEntity
+import com.frootsnoops.brickognize.data.repository.BinLocationRepository
+import com.frootsnoops.brickognize.data.repository.PartRepository
+import com.frootsnoops.brickognize.domain.model.Result
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ImportBinLocationsUseCaseIntegrationTest {
+
+    private lateinit var database: BrickDatabase
+    private lateinit var importBinLocations: ImportBinLocationsUseCase
+
+    private val backupJson = """
+        {
+          "exportedAt": 1700000000000,
+          "binLocations": [{ "label": "A1", "createdAt": 1000 }],
+          "parts": [{
+            "id": "3001",
+            "name": "Brick 2 x 4",
+            "type": "part",
+            "category": "Bricks",
+            "binLabels": ["A1"],
+            "createdAt": 1000,
+            "updatedAt": 2000
+          }]
+        }
+    """.trimIndent()
+
+    @Before
+    fun setup() {
+        database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(),
+            BrickDatabase::class.java
+        ).allowMainThreadQueries().build()
+
+        importBinLocations = ImportBinLocationsUseCase(
+            BinLocationRepository(database.binLocationDao()),
+            PartRepository(database.partDao(), database.binLocationDao())
+        )
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun import_partAlreadyInScanHistory_keepsScanCandidates() = runTest {
+        database.partDao().insertPartIfAbsent(PartEntity(id = "3001", name = "Brick 2x4", type = "part"))
+        val scanId = database.scanDao().insertScanWithCandidates(
+            ScanEntity(topItemId = "3001"),
+            listOf(ScanCandidateEntity(scanId = 0, itemId = "3001", rank = 0, score = 0.95))
+        )
+
+        val result = importBinLocations(backupJson)
+
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        assertThat(database.scanDao().getScanWithCandidates(scanId)?.candidates)
+            .containsExactly(ScanCandidateEntity(scanId = scanId, itemId = "3001", rank = 0, score = 0.95))
+    }
+
+    @Test
+    fun import_existingPart_updatesItFromBackup() = runTest {
+        database.partDao().insertPartIfAbsent(PartEntity(id = "3001", name = "Brick 2x4", type = "part"))
+
+        importBinLocations(backupJson)
+
+        val part = database.partDao().getPartById("3001")
+        assertThat(part?.name).isEqualTo("Brick 2 x 4")
+        assertThat(part?.category).isEqualTo("Bricks")
+        assertThat(database.partDao().getBinLocationsForPart("3001").map { it.label }).containsExactly("A1")
+    }
+}
