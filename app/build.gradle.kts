@@ -208,7 +208,7 @@ dependencies {
     androidTestImplementation("com.google.truth:truth:1.1.5")
     
     // Kotlin reflection (for ProGuard tests)
-    testImplementation("org.jetbrains.kotlin:kotlin-reflect:2.1.10")
+    testImplementation("org.jetbrains.kotlin:kotlin-reflect:2.4.21")
     
     // Hilt testing
     testImplementation("com.google.dagger:hilt-android-testing:2.53.1")
