@@ -200,8 +200,8 @@ dependencies {
     testImplementation("app.cash.turbine:turbine:1.0.0")
     
     // Truth - Better assertions
-    testImplementation("com.google.truth:truth:1.1.5")
-    androidTestImplementation("com.google.truth:truth:1.1.5")
+    testImplementation("com.google.truth:truth:1.4.5")
+    androidTestImplementation("com.google.truth:truth:1.4.5")
     
     // Kotlin reflection (for ProGuard tests)
     testImplementation("org.jetbrains.kotlin:kotlin-reflect:2.1.10")
