@@ -7,6 +7,8 @@ import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.domain.model.Result
+import com.frootsnoops.brickognize.domain.model.UserError
+import com.frootsnoops.brickognize.domain.model.toUserError
 import com.frootsnoops.brickognize.domain.usecase.DeleteBinLocationUseCase
 import com.frootsnoops.brickognize.domain.usecase.ExportBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.DeletePartUseCase
@@ -41,7 +43,8 @@ data class BinsUiState(
     val isLoading: Boolean = false,
     val exportMessage: String? = null,
     val exportFileUri: Uri? = null,
-    val importMessage: String? = null
+    val importMessage: String? = null,
+    val error: UserError? = null
 )
 
 @HiltViewModel
@@ -179,7 +182,7 @@ class BinsViewModel @Inject constructor(
                 }
                 is Result.Error -> {
                     Timber.e(result.exception, "Import failed: ${result.message}")
-                    _uiState.update { it.copy(importMessage = "Import failed: ${result.message}") }
+                    _uiState.update { it.copy(error = result.toUserError()) }
                 }
                 is Result.Loading -> {
                     // Not used in this use case
@@ -194,6 +197,10 @@ class BinsViewModel @Inject constructor(
     
     fun clearImportMessage() {
         _uiState.update { it.copy(importMessage = null) }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
     }
     
     fun deleteBin(binLocation: BinLocation) {
@@ -214,7 +221,7 @@ class BinsViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to delete bin: ${binLocation.label}")
-                _uiState.update { it.copy(importMessage = "Failed to delete bin: ${e.message}") }
+                _uiState.update { it.copy(error = e.toUserError()) }
             }
         }
     }
@@ -228,7 +235,7 @@ class BinsViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Failed to delete part: ${part.id}")
-                _uiState.update { it.copy(importMessage = "Failed to delete part: ${e.message}") }
+                _uiState.update { it.copy(error = e.toUserError()) }
             }
         }
     }

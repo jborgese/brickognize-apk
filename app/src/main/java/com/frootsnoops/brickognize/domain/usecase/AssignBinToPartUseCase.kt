@@ -55,7 +55,7 @@ class AssignBinToPartUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "AssignBinToPartUseCase: failed to assign bin")
-            Result.Error(e, "Failed to assign bin to part: ${e.message}")
+            Result.Error(e, "Failed to assign bin to part")
         }
     }
 }

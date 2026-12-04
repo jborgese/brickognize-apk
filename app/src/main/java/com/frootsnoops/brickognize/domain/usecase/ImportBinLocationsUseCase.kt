@@ -109,7 +109,7 @@ class ImportBinLocationsUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to import bin locations")
-            Result.Error(e, "Failed to import bin locations: ${e.message}")
+            Result.Error(e, "Failed to import bin locations")
         }
     }
 }

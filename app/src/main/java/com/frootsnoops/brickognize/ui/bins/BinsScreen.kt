@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.ui.components.BrickPartImage
+import com.frootsnoops.brickognize.ui.components.ErrorCard
 import timber.log.Timber
 import java.util.Locale
 import com.frootsnoops.brickognize.util.naturalSortComparator
@@ -151,11 +152,16 @@ fun BinsScreen(
             )
         },
         snackbarHost = {
-            uiState.importMessage?.let { message ->
-                Snackbar(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(message)
+            val error = uiState.error
+            if (error != null) {
+                ErrorCard(error = error, onDismiss = { viewModel.clearError() })
+            } else {
+                uiState.importMessage?.let { message ->
+                    Snackbar(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text(message)
+                    }
                 }
             }
         }

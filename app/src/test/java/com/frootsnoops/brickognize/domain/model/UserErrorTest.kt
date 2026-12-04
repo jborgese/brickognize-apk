@@ -202,7 +202,7 @@ class UserErrorTest {
         
         assertThat(userError).isInstanceOf(UserError.Unknown::class.java)
         assertThat(userError.title).isEqualTo("Something Went Wrong")
-        assertThat(userError.message).contains("Something unexpected")
+        assertThat(userError.message).isEqualTo("An unexpected error occurred. Please try again.")
         assertThat(userError.actionText).isEqualTo("Dismiss")
         assertThat(userError.icon).isEqualTo(ErrorIcon.ERROR)
     }

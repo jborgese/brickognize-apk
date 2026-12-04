@@ -138,7 +138,7 @@ fun Throwable.toUserError(): UserError = when (this) {
     
     // Fallback for unknown errors
     else -> UserError.Unknown(
-        message = this.message ?: "An unexpected error occurred. Please try again."
+        message = "An unexpected error occurred. Please try again."
     )
 }
 

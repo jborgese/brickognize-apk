@@ -87,7 +87,7 @@ class ExportBinLocationsUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to export bin locations")
-            Result.Error(e, "Failed to export bin locations: ${e.message}")
+            Result.Error(e, "Failed to export bin locations")
         }
     }
 }

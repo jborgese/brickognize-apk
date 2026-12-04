@@ -162,7 +162,6 @@ When no row covers the case: match the file you are editing, use the canonical r
 
 | Area | Existing inconsistency | What to do |
 |------|------------------------|------------|
-| Error messages | Some `Result.Error` messages embed `e.message` | New code maps errors with `toUserError()` |
 | Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, and `ExportFileWriter` | Match the file; do not convert to injected dispatchers piecemeal |
 | State collection | Screens collect with `collectAsState()` | New screens use `collectAsStateWithLifecycle()` (`lifecycle-runtime-compose` is already a dependency); do not convert untouched screens |
 | `modifier` parameters | Only the shared composables in `ui/components/` and `BrickognizeNavGraph` take a `modifier` | New reusable composables take `modifier: Modifier = Modifier` |

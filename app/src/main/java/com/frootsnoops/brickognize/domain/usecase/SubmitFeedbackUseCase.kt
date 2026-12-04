@@ -27,7 +27,7 @@ class SubmitFeedbackUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "SubmitFeedbackUseCase: failed")
-            Result.Error(e, e.message ?: "Failed to submit feedback")
+            Result.Error(e, "Failed to submit feedback")
         }
     }
 }

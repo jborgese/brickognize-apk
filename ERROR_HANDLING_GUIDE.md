@@ -103,7 +103,7 @@ Technical Exception → UserError → UI Component → User Action
 **User Sees:**
 - ⚠️ **Error Icon**
 - **Title:** "Something Went Wrong"
-- **Message:** Generic error message with exception details
+- **Message:** A generic message; the exception's details go only to the log
 - **Action:** "Dismiss"
 
 **Technical Causes:**

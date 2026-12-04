@@ -6,6 +6,7 @@ import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.domain.model.Result
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.domain.usecase.DeleteBinLocationUseCase
 import com.frootsnoops.brickognize.domain.usecase.ExportBinLocationsUseCase
 import com.frootsnoops.brickognize.domain.usecase.DeletePartUseCase
@@ -282,15 +283,16 @@ class BinsViewModelTest {
     }
 
     @Test
-    @DisplayName("Delete bin failure surfaces error message")
-    fun `deleteBin failure updates import message`() = runTest {
+    @DisplayName("Delete bin failure shows a user error without the exception text")
+    fun `deleteBin failure shows user error`() = runTest {
         coEvery { deleteBinLocationUseCase(bin1) } throws RuntimeException("boom")
 
         viewModel.deleteBin(bin1)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        val state = viewModel.uiState.value
-        assertThat(state.importMessage).isEqualTo("Failed to delete bin: boom")
+        val error = viewModel.uiState.value.error
+        assertThat(error).isInstanceOf(UserError.Unknown::class.java)
+        assertThat(error!!.message).doesNotContain("boom")
     }
 
     @Test
@@ -384,6 +386,6 @@ class BinsViewModelTest {
         viewModel.deleteBin(bin1)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertThat(viewModel.uiState.value.importMessage).isNull()
+        assertThat(viewModel.uiState.value.error).isNull()
     }
 }

@@ -242,7 +242,7 @@ suspend fun recognizeImage(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "Failed to recognize image: ${e.message}")
-        Result.Error(e, e.message ?: "Unknown error")
+        Result.Error(e)
     }
 }
 ```
@@ -270,7 +270,7 @@ suspend operator fun invoke(
         throw e
     } catch (e: Exception) {
         Timber.e(e, "RecognizeImageUseCase: exception occurred")
-        Result.Error(e, "Failed to recognize image: ${e.message}")
+        Result.Error(e, "Failed to recognize image")
     }
 }
 ```
