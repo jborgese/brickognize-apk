@@ -132,6 +132,36 @@ class UserErrorTest {
     }
     
     @Test
+    @DisplayName("HTTP 413 converts to InvalidImage error")
+    fun `http 413 converts to invalid image error`() {
+        val exception = createHttpException(413)
+        val userError = exception.toUserError()
+        
+        assertThat(userError).isInstanceOf(UserError.InvalidImage::class.java)
+        assertThat(userError.message).contains("too large")
+    }
+    
+    @Test
+    @DisplayName("InvalidImageException converts to InvalidImage error")
+    fun `invalid image exception converts to invalid image error`() {
+        val exception = InvalidImageException("Unable to decode image")
+        val userError = exception.toUserError()
+        
+        assertThat(userError).isInstanceOf(UserError.InvalidImage::class.java)
+        assertThat(userError.title).isEqualTo("Image Problem")
+        assertThat(userError.message).contains("couldn't be read")
+        assertThat(userError.icon).isEqualTo(ErrorIcon.IMAGE)
+    }
+    
+    @Test
+    @DisplayName("InvalidImageException caused by OutOfMemoryError still converts to InvalidImage")
+    fun `invalid image exception with oom cause converts to invalid image error`() {
+        val exception = InvalidImageException("Out of memory", OutOfMemoryError())
+        
+        assertThat(exception.toUserError()).isInstanceOf(UserError.InvalidImage::class.java)
+    }
+    
+    @Test
     @DisplayName("Unknown HTTP code converts to Server error with code")
     fun `unknown http code converts to server error with code`() {
         val exception = createHttpException(418) // I'm a teapot
