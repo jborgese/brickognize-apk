@@ -176,7 +176,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.4")
 
     // Kotlinx Serialization
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     // Timber - Logging
     implementation("com.jakewharton.timber:timber:5.0.1")
