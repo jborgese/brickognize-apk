@@ -12,7 +12,6 @@ This project uses modern Android testing practices with JUnit 5 and supporting l
 - **Truth** - Fluent assertions library from Google
 - **Turbine** - Testing library for Kotlin Flow
 - **Coroutines Test** - Testing utilities for coroutines
-- **Robolectric** - declared in the build, but no test uses it yet
 
 **Integration Tests** (`src/androidTest/`)
 - **Room In-Memory Database** - Test database operations

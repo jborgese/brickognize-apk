@@ -206,9 +206,6 @@ dependencies {
     // Kotlin reflection (for ProGuard tests)
     testImplementation("org.jetbrains.kotlin:kotlin-reflect:2.1.10")
     
-    // Robolectric - Fast Android unit tests
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    
     // Hilt testing
     testImplementation("com.google.dagger:hilt-android-testing:2.52")
     kspTest("com.google.dagger:hilt-android-compiler:2.52")
@@ -234,6 +231,14 @@ dependencies {
     androidTestImplementation(composeBom)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    constraints {
+        ksp("com.google.guava:guava:33.7.2-jre") { because("GHSA-xxph-c9ww-hj94") }
+        kspTest("com.google.guava:guava:33.7.2-jre") { because("GHSA-xxph-c9ww-hj94") }
+        kspAndroidTest("com.google.guava:guava:33.7.2-jre") { because("GHSA-xxph-c9ww-hj94") }
+        testImplementation("com.google.guava:guava:33.7.2-jre") { because("GHSA-xxph-c9ww-hj94") }
+        androidTestImplementation("com.google.guava:guava:33.7.2-android") { because("GHSA-xxph-c9ww-hj94") }
+    }
 }
 
 dependencyLocking {
