@@ -184,7 +184,7 @@ dependencies {
     // Testing - Modern stack with JUnit 5
     // JUnit 5 (Jupiter)
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.1")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.1")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
     testImplementation("org.junit.jupiter:junit-jupiter-params:5.10.1")
     
     // MockK - Kotlin-friendly mocking
