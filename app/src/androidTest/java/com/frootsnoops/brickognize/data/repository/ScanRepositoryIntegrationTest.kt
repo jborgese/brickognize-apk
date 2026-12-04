@@ -46,7 +46,8 @@ class ScanRepositoryIntegrationTest {
         val now = System.currentTimeMillis()
         val scan = ScanEntity(
             timestamp = now,
-            imagePath = "/path/to/image.jpg"
+            imagePath = "/path/to/image.jpg",
+            topItemId = "part-1"
         )
         val part = PartEntity(
             id = "part-1",
@@ -76,7 +77,7 @@ class ScanRepositoryIntegrationTest {
         // Then
         assertThat(history).hasSize(1)
         assertThat(history[0].topItem?.name).isEqualTo("Test Brick")
-        assertThat(history[0].topItem?.score).isWithin(0.01).of(0.95)
+        assertThat(history[0].candidateCount).isEqualTo(1)
     }
 
     @Test

@@ -96,8 +96,8 @@ androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 debugImplementation("androidx.compose.ui:ui-test-manifest")
 
 // Hilt Testing
-androidTestImplementation("com.google.dagger:hilt-android-testing:2.52")
-kspAndroidTest("com.google.dagger:hilt-android-compiler:2.52")
+androidTestImplementation("com.google.dagger:hilt-android-testing:2.53.1")
+kspAndroidTest("com.google.dagger:hilt-android-compiler:2.53.1")
 
 // MockK
 androidTestImplementation("io.mockk:mockk-android:1.13.8")

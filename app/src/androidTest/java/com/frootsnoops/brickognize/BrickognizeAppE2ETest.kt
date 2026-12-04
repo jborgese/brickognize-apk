@@ -47,7 +47,7 @@ class BrickognizeAppE2ETest {
         // Then - navigate to scan screen
         composeTestRule.waitUntil(timeoutMillis = 3000) {
             composeTestRule
-                .onAllNodesWithText("Scan Brick")
+                .onAllNodesWithText("Take Photo")
                 .fetchSemanticsNodes()
                 .size >= 1
         }
@@ -88,7 +88,7 @@ class BrickognizeAppE2ETest {
         composeTestRule.waitForIdle()
 
         // When - press back
-        composeTestRule.onNodeWithContentDescription("Navigate back").performClick()
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
 
         // Then - back on home screen
         composeTestRule.onNodeWithText("Brickognize").assertExists()
@@ -105,7 +105,7 @@ class BrickognizeAppE2ETest {
         composeTestRule.waitForIdle()
 
         // Step 3: Back to home
-        composeTestRule.onNodeWithContentDescription("Navigate back").performClick()
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
         composeTestRule.waitForIdle()
 
         // Step 4: Navigate to history
@@ -113,7 +113,7 @@ class BrickognizeAppE2ETest {
         composeTestRule.waitForIdle()
 
         // Step 5: Back to home
-        composeTestRule.onNodeWithContentDescription("Navigate back").performClick()
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
         composeTestRule.waitForIdle()
 
         // Step 6: Navigate to bins
