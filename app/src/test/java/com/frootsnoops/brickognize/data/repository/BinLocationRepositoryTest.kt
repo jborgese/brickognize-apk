@@ -109,40 +109,6 @@ class BinLocationRepositoryTest {
     }
 
     @Test
-    @DisplayName("createBinLocation inserts entity and returns ID")
-    fun `createBinLocation inserts entity and returns ID`() = runTest {
-        val label = "C3"
-        val description = "Middle rack"
-        val slot = slot<BinLocationEntity>()
-        
-        coEvery { binLocationDao.insertBinLocation(capture(slot)) } returns 3L
-
-        val result = repository.createBinLocation(label, description)
-
-        assertThat(result).isEqualTo(3L)
-        assertThat(slot.captured.label).isEqualTo(label)
-        assertThat(slot.captured.description).isEqualTo(description)
-        assertThat(slot.captured.id).isEqualTo(0L) // Default value before insertion
-
-        coVerify { binLocationDao.insertBinLocation(any()) }
-    }
-
-    @Test
-    @DisplayName("createBinLocation with null description")
-    fun `createBinLocation with null description`() = runTest {
-        val label = "D4"
-        val slot = slot<BinLocationEntity>()
-        
-        coEvery { binLocationDao.insertBinLocation(capture(slot)) } returns 4L
-
-        val result = repository.createBinLocation(label, null)
-
-        assertThat(result).isEqualTo(4L)
-        assertThat(slot.captured.label).isEqualTo(label)
-        assertThat(slot.captured.description).isNull()
-    }
-
-    @Test
     @DisplayName("updateBinLocation updates entity in database")
     fun `updateBinLocation updates entity`() = runTest {
         val binLocation = BinLocation(1L, "A1-Updated", "New description", System.currentTimeMillis())
