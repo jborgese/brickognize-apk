@@ -121,6 +121,7 @@ Screens live in `ui/<feature>/` as `<Feature>Screen.kt` plus `<Feature>ViewModel
 - **Repositories** in `data/repository/` are the only callers of DAOs and `BrickognizeApi`. They map entities and DTOs to domain models, so neither leaks above them.
 - **DAOs** use `:name` parameters in `@Query`, return `Flow` for reads the UI observes, and are `suspend` otherwise.
 - **Never REPLACE into a parent table.** `parts`, `bin_locations`, and `scans` have children with `ON DELETE CASCADE`, so `OnConflictStrategy.REPLACE` silently deletes assignments and scan candidates. Insert a new row with a plain `@Insert`, so a conflict throws. To insert or update, insert if absent and then update the fields (`PartDao.insertPartIfAbsent` + `updatePartFields`), or use `@Upsert`.
+- **One transaction per multi-step write.** A write within one DAO is a `@Transaction` DAO method (`PartDao.replacePartBinAssignments`). A write across DAOs runs in `withTransaction` inside a repository that takes `BrickDatabase` (`PartRepository.importBackup`); use cases do not open transactions.
 - **Network.** `BrickognizeApi` is a Retrofit interface with the kotlinx.serialization converter; the base URL is a constant in `di/NetworkModule.kt`. DTOs live in `data/remote/dto/`.
 - **Preferences** go through `data/prefs/AppPreferencesRepository.kt` (DataStore).
 - Persisted models hold persisted data. Display strings and UI-only helpers stay in the UI.
@@ -165,7 +166,7 @@ When no row covers the case: match the file you are editing, use the canonical r
 | Dispatchers | `Dispatchers.IO` is hardcoded in `BrickognizeRepository`, `SubmitFeedbackUseCase`, `UriFileConverter`, `ExportFileWriter`, and `BackupFileReader` | Match the file; do not convert to injected dispatchers piecemeal |
 | State collection | Screens collect with `collectAsState()` | New screens use `collectAsStateWithLifecycle()` (`lifecycle-runtime-compose` is already a dependency); do not convert untouched screens |
 | `modifier` parameters | Only the shared composables in `ui/components/` and `BrickognizeNavGraph` take a `modifier` | New reusable composables take `modifier: Modifier = Modifier` |
-| Entities above repositories | `ImportBinLocationsUseCase` builds `PartEntity` objects, and `ExportBinLocationsUseCase` calls `getAllPartEntities()` | New code maps entities to domain models inside the repository |
+| Entities above repositories | `ExportBinLocationsUseCase` calls `getAllPartEntities()` | New code maps entities to domain models inside the repository |
 | Repository wiring | Repositories have `@Inject constructor` and are also `@Provides`-bound in `di/RepositoryModule.kt` | Match the existing pattern for a new repository until this is cleaned up |
 | Use case return types | `DeletePartUseCase` and `DeleteBinLocationUseCase` return `Unit`; `SubmitFeedbackUseCase` returns `FeedbackResponseDto` | New write use cases return `Result` of a domain type |
 | Imports | Several UI files use wildcard imports | Match the file |

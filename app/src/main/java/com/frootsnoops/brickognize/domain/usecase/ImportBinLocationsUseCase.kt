@@ -1,11 +1,11 @@
 package com.frootsnoops.brickognize.domain.usecase
 
-import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.data.repository.PartRepository
-import com.frootsnoops.brickognize.data.local.entity.PartEntity
+import com.frootsnoops.brickognize.domain.model.BackupPart
 import com.frootsnoops.brickognize.domain.model.BinLocationsBackup
 import com.frootsnoops.brickognize.domain.model.ImportSummary
 import com.frootsnoops.brickognize.domain.model.InvalidBackupException
+import com.frootsnoops.brickognize.domain.model.PartExport
 import com.frootsnoops.brickognize.domain.model.Result
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
@@ -17,7 +17,6 @@ import javax.inject.Inject
  * Use case for importing bin locations from JSON format
  */
 class ImportBinLocationsUseCase @Inject constructor(
-    private val repository: BinLocationRepository,
     private val partRepository: PartRepository
 ) {
     private val json = Json { 
@@ -31,70 +30,13 @@ class ImportBinLocationsUseCase @Inject constructor(
             
             Timber.i("Importing ${backup.binLocations.size} bin locations (version ${backup.version})")
             
-            var importedCount = 0
-            val existingBins = repository.getAllBinLocations()
-            val labelToBinId = existingBins.associate { it.label.lowercase() to it.id }.toMutableMap()
-            
-            backup.binLocations.forEach { exportedBin ->
-                // Check if bin with same label already exists
-                val existingId = labelToBinId[exportedBin.label.lowercase()]
-                
-                if (existingId == null) {
-                    // Create new bin location
-                    val newId = repository.createBinLocation(
-                        label = exportedBin.label,
-                        description = exportedBin.description
-                    )
-                    labelToBinId[exportedBin.label.lowercase()] = newId
-                    importedCount++
-                    Timber.d("Imported bin: ${exportedBin.label}")
-                } else {
-                    Timber.d("Skipped duplicate bin: ${exportedBin.label}")
-                }
-            }
-            
-            // Import parts if present (version 2 and above)
             val parts = backup.parts.orEmpty()
-            var partsImported = 0
-            if (parts.isNotEmpty()) {
-                Timber.i("Importing ${parts.size} parts with assignments")
-                val droppedImgUrls = parts.count { it.imgUrl != null && !it.imgUrl.isHttpsUrl() }
-                if (droppedImgUrls > 0) Timber.w("Dropped $droppedImgUrls non-https image URLs from the backup")
-                val assignmentsByPartId = mutableMapOf<String, List<Long>>()
-                val entities = parts.map { pe ->
-                    val partBinLabels = pe.binLabels
-                        ?.takeIf { it.isNotEmpty() }
-                        ?: pe.binLabel?.let { listOf(it) }
-                        ?: emptyList()
-                    val partBinIds = partBinLabels
-                        .mapNotNull { labelToBinId[it.lowercase()] }
-                        .distinct()
-                    assignmentsByPartId[pe.id] = partBinIds
-                    PartEntity(
-                        id = pe.id,
-                        name = pe.name,
-                        type = pe.type,
-                        category = pe.category,
-                        imgUrl = pe.imgUrl?.takeIf { it.isHttpsUrl() },
-                        binLocationId = partBinIds.firstOrNull(),
-                        createdAt = pe.createdAt,
-                        updatedAt = pe.updatedAt
-                    )
-                }
-                partRepository.upsertParts(entities)
-                entities.forEach { entity ->
-                    val binIds = assignmentsByPartId[entity.id].orEmpty()
-                    partRepository.updatePartBinLocations(
-                        partId = entity.id,
-                        binLocationIds = binIds,
-                        updatedAt = entity.updatedAt
-                    )
-                }
-                partsImported = entities.size
-            }
+            val droppedImgUrls = parts.count { it.imgUrl != null && !it.imgUrl.isHttpsUrl() }
+            if (droppedImgUrls > 0) Timber.w("Dropped $droppedImgUrls non-https image URLs from the backup")
+            val summary = partRepository.importBackup(backup.binLocations, parts.map { it.toBackupPart() })
 
-            Timber.i("Successfully imported $importedCount bin locations and $partsImported parts")
-            Result.Success(ImportSummary(binsImported = importedCount, partsImported = partsImported))
+            Timber.i("Successfully imported ${summary.binsImported} bin locations and ${summary.partsImported} parts")
+            Result.Success(summary)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -126,5 +68,16 @@ private fun BinLocationsBackup.firstProblem(): String? {
         else -> null
     }
 }
+
+private fun PartExport.toBackupPart() = BackupPart(
+    id = id,
+    name = name,
+    type = type,
+    category = category,
+    imgUrl = imgUrl?.takeIf { it.isHttpsUrl() },
+    binLabels = binLabels?.takeIf { it.isNotEmpty() } ?: listOfNotNull(binLabel),
+    createdAt = createdAt,
+    updatedAt = updatedAt
+)
 
 private fun String.isHttpsUrl(): Boolean = startsWith("https://", ignoreCase = true)
