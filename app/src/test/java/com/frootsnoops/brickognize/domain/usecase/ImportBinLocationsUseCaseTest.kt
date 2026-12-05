@@ -137,6 +137,17 @@ class ImportBinLocationsUseCaseTest {
     }
 
     @Test
+    fun `import returns an error when saving parts fails`() = runTest {
+        coEvery { repository.getAllBinLocations() } returns emptyList()
+        coEvery { repository.createBinLocation("A1", null) } returns 1L
+        coEvery { partRepository.upsertParts(any()) } throws IllegalStateException("disk full")
+
+        val result = useCase(backupJson())
+
+        assertTrue((result as? Result.Error)?.exception is IllegalStateException)
+    }
+
+    @Test
     fun `import accepts the sample v2 backup with legacy binLabel fields`() = runTest {
         val sampleJson = File("sample_backup_v2.json").readText()
         coEvery { repository.getAllBinLocations() } returns emptyList()
