@@ -48,7 +48,7 @@ class ImportBinLocationsUseCaseIntegrationTest {
 
         importBinLocations = ImportBinLocationsUseCase(
             BinLocationRepository(database.binLocationDao()),
-            PartRepository(database.partDao(), database.binLocationDao())
+            PartRepository(database, database.partDao(), database.binLocationDao())
         )
     }
 

@@ -1,5 +1,7 @@
 package com.frootsnoops.brickognize.data.repository
 
+import androidx.room.withTransaction
+import com.frootsnoops.brickognize.data.local.BrickDatabase
 import com.frootsnoops.brickognize.data.local.dao.BinLocationDao
 import com.frootsnoops.brickognize.data.local.dao.PartDao
 import com.frootsnoops.brickognize.data.local.dao.ScanDao
@@ -26,6 +28,7 @@ import javax.inject.Singleton
 
 @Singleton
 class BrickognizeRepository @Inject constructor(
+    private val database: BrickDatabase,
     private val api: BrickognizeApi,
     private val scanDao: ScanDao,
     private val partDao: PartDao,
@@ -75,50 +78,52 @@ class BrickognizeRepository @Inject constructor(
                 )
             }
             
-            // Upsert parts (preserving existing bin assignments)
-            // Use INSERT-or-UPDATE instead of REPLACE to avoid CASCADE-deleting
-            // part_bin_assignments rows (REPLACE = DELETE + INSERT, which triggers CASCADE).
-            partEntities.forEach { newPart ->
-                val inserted = partDao.insertPartIfAbsent(newPart)
-                if (inserted == -1L) {
-                    // Part already exists – update only non-bin fields
-                    Timber.d("Updating existing part: ${newPart.id}, preserving bin assignments")
-                    partDao.updatePartFields(
-                        id = newPart.id,
-                        name = newPart.name,
-                        type = newPart.type,
-                        category = newPart.category,
-                        imgUrl = newPart.imgUrl,
-                        updatedAt = System.currentTimeMillis()
-                    )
-                } else {
-                    Timber.d("Inserted new part: ${newPart.id}")
+            database.withTransaction {
+                // Upsert parts (preserving existing bin assignments)
+                // Use INSERT-or-UPDATE instead of REPLACE to avoid CASCADE-deleting
+                // part_bin_assignments rows (REPLACE = DELETE + INSERT, which triggers CASCADE).
+                partEntities.forEach { newPart ->
+                    val inserted = partDao.insertPartIfAbsent(newPart)
+                    if (inserted == -1L) {
+                        // Part already exists – update only non-bin fields
+                        Timber.d("Updating existing part: ${newPart.id}, preserving bin assignments")
+                        partDao.updatePartFields(
+                            id = newPart.id,
+                            name = newPart.name,
+                            type = newPart.type,
+                            category = newPart.category,
+                            imgUrl = newPart.imgUrl,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    } else {
+                        Timber.d("Inserted new part: ${newPart.id}")
+                    }
                 }
-            }
             
-            // Create scan entity
-            val topItemId = dto.items.firstOrNull()?.id
-            val scan = ScanEntity(
-                timestamp = System.currentTimeMillis(),
-                imagePath = savedImagePath,
-                listingId = dto.listingId,
-                topItemId = topItemId,
-                recognitionType = recognitionType.apiPath
-            )
-            
-            // Create candidate entities
-            val candidates = dto.items.mapIndexed { index, item ->
-                ScanCandidateEntity(
-                    scanId = 0, // Will be set by the DAO
-                    itemId = item.id,
-                    rank = index,
-                    score = item.score
+                // Create scan entity
+                val topItemId = dto.items.firstOrNull()?.id
+                val scan = ScanEntity(
+                    timestamp = System.currentTimeMillis(),
+                    imagePath = savedImagePath,
+                    listingId = dto.listingId,
+                    topItemId = topItemId,
+                    recognitionType = recognitionType.apiPath
                 )
-            }
             
-            // Save scan with candidates
-            Timber.d("Saving scan to database with ${candidates.size} candidates")
-            scanDao.insertScanWithCandidates(scan, candidates)
+                // Create candidate entities
+                val candidates = dto.items.mapIndexed { index, item ->
+                    ScanCandidateEntity(
+                        scanId = 0, // Will be set by the DAO
+                        itemId = item.id,
+                        rank = index,
+                        score = item.score
+                    )
+                }
+            
+                // Save scan with candidates
+                Timber.d("Saving scan to database with ${candidates.size} candidates")
+                scanDao.insertScanWithCandidates(scan, candidates)
+            }
             
             // Build domain model result
             val brickItems = dto.items.map { candidateDto ->

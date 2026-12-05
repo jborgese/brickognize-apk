@@ -1,5 +1,7 @@
 package com.frootsnoops.brickognize.data.repository
 
+import androidx.room.withTransaction
+import com.frootsnoops.brickognize.data.local.BrickDatabase
 import com.frootsnoops.brickognize.data.local.dao.BinLocationDao
 import com.frootsnoops.brickognize.data.local.dao.PartDao
 import com.frootsnoops.brickognize.data.local.entity.BinLocationEntity
@@ -13,6 +15,7 @@ import javax.inject.Singleton
 
 @Singleton
 class PartRepository @Inject constructor(
+    private val database: BrickDatabase,
     private val partDao: PartDao,
     private val binLocationDao: BinLocationDao
 ) {
@@ -89,6 +92,20 @@ class PartRepository @Inject constructor(
             binLocationIds = binLocationIds,
             updatedAt = updatedAt
         )
+    }
+
+    suspend fun updatePartBinLocationsWithNewBin(
+        partId: String,
+        binLocationIds: List<Long>,
+        newBinLabel: String,
+        newBinDescription: String?
+    ) {
+        database.withTransaction {
+            val newBinId = binLocationDao.insertBinLocation(
+                BinLocationEntity(label = newBinLabel, description = newBinDescription)
+            )
+            updatePartBinLocations(partId, binLocationIds + newBinId)
+        }
     }
 
     suspend fun deletePart(partId: String) {

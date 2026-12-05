@@ -1,5 +1,6 @@
 package com.frootsnoops.brickognize.di
 
+import com.frootsnoops.brickognize.data.local.BrickDatabase
 import com.frootsnoops.brickognize.data.local.dao.BinLocationDao
 import com.frootsnoops.brickognize.data.local.dao.PartDao
 import com.frootsnoops.brickognize.data.local.dao.ScanDao
@@ -29,10 +30,11 @@ object RepositoryModule {
     @Provides
     @Singleton
     fun providePartRepository(
+        database: BrickDatabase,
         partDao: PartDao,
         binLocationDao: BinLocationDao
     ): PartRepository {
-        return PartRepository(partDao, binLocationDao)
+        return PartRepository(database, partDao, binLocationDao)
     }
     
     @Provides
@@ -48,11 +50,12 @@ object RepositoryModule {
     @Provides
     @Singleton
     fun provideBrickognizeRepository(
+        database: BrickDatabase,
         api: BrickognizeApi,
         scanDao: ScanDao,
         partDao: PartDao,
         binLocationDao: BinLocationDao
     ): BrickognizeRepository {
-        return BrickognizeRepository(api, scanDao, partDao, binLocationDao)
+        return BrickognizeRepository(database, api, scanDao, partDao, binLocationDao)
     }
 }

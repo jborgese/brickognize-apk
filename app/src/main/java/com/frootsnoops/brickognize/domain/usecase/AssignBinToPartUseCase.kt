@@ -28,7 +28,7 @@ class AssignBinToPartUseCase @Inject constructor(
         return try {
             Timber.d("AssignBinToPartUseCase: partId=$partId, binIds=$binIds, newLabel=$newBinLabel")
 
-            val normalizedBinIds = binIds.distinct().toMutableSet()
+            val normalizedBinIds = binIds.distinct()
             if (!newBinLabel.isNullOrBlank()) {
                 val existingBins = binLocationRepository.getAllBinLocations()
                 val duplicateBin = existingBins.find {
@@ -43,13 +43,12 @@ class AssignBinToPartUseCase @Inject constructor(
                     )
                 }
                 
-                Timber.i("Creating new bin location: $newBinLabel")
-                val createdBinId = binLocationRepository.createBinLocation(newBinLabel, newBinDescription)
-                normalizedBinIds += createdBinId
+                Timber.i("Creating new bin location $newBinLabel and updating part $partId with it and bins $normalizedBinIds")
+                partRepository.updatePartBinLocationsWithNewBin(partId, normalizedBinIds, newBinLabel, newBinDescription)
+            } else {
+                Timber.i("Updating part $partId with bins $normalizedBinIds")
+                partRepository.updatePartBinLocations(partId, normalizedBinIds)
             }
-
-            Timber.i("Updating part $partId with bins ${normalizedBinIds.toList()}")
-            partRepository.updatePartBinLocations(partId, normalizedBinIds.toList())
             Result.Success(Unit)
         } catch (e: CancellationException) {
             throw e
