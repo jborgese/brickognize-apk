@@ -424,6 +424,6 @@ class BinsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.error).isInstanceOf(UserError.InvalidBackup::class.java)
-        coVerify(exactly = 0) { importBinLocationsUseCase(any(), any()) }
+        coVerify(exactly = 0) { importBinLocationsUseCase(any()) }
     }
 }

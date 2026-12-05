@@ -6,8 +6,11 @@ import com.frootsnoops.brickognize.data.local.dao.BinLocationDao
 import com.frootsnoops.brickognize.data.local.dao.PartDao
 import com.frootsnoops.brickognize.data.local.entity.BinLocationEntity
 import com.frootsnoops.brickognize.data.local.entity.PartEntity
+import com.frootsnoops.brickognize.domain.model.BackupPart
 import com.frootsnoops.brickognize.domain.model.BinLocation
+import com.frootsnoops.brickognize.domain.model.BinLocationExport
 import com.frootsnoops.brickognize.domain.model.BrickItem
+import com.frootsnoops.brickognize.domain.model.ImportSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
@@ -112,6 +115,28 @@ class PartRepository @Inject constructor(
         partDao.deletePart(partId)
     }
 
+    suspend fun importBackup(bins: List<BinLocationExport>, parts: List<BackupPart>): ImportSummary =
+        database.withTransaction {
+            val existingBinIds = binLocationDao.getAllBinLocations().associate { it.label.lowercase() to it.id }
+            val createdBinIds = bins
+                .distinctBy { it.label.lowercase() }
+                .filterNot { it.label.lowercase() in existingBinIds }
+                .associate { bin ->
+                    bin.label.lowercase() to binLocationDao.insertBinLocation(
+                        BinLocationEntity(label = bin.label, description = bin.description)
+                    )
+                }
+            val binIdsByLabel = existingBinIds + createdBinIds
+            val partsWithBinIds = parts.map { part ->
+                part to part.binLabels.mapNotNull { binIdsByLabel[it.lowercase()] }.distinct()
+            }
+            partDao.upsertParts(partsWithBinIds.map { (part, binIds) -> part.toEntity(binIds.firstOrNull()) })
+            partsWithBinIds.forEach { (part, binIds) ->
+                partDao.replacePartBinAssignments(part.id, binIds, part.updatedAt)
+            }
+            ImportSummary(binsImported = createdBinIds.size, partsImported = parts.size)
+        }
+
     // For export: fetch all part entities as-is
     suspend fun getAllPartEntities(): List<PartEntity> {
         return partDao.getAllParts()
@@ -135,6 +160,17 @@ class PartRepository @Inject constructor(
         binLocations = binLocations
     )
     
+    private fun BackupPart.toEntity(primaryBinId: Long?) = PartEntity(
+        id = id,
+        name = name,
+        type = type,
+        category = category,
+        imgUrl = imgUrl,
+        binLocationId = primaryBinId,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
+
     private fun BinLocationEntity.toDomainModel() = BinLocation(
         id = id,
         label = label,

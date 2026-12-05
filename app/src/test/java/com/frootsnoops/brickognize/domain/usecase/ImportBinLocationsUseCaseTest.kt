@@ -1,16 +1,13 @@
 package com.frootsnoops.brickognize.domain.usecase
 
-import com.frootsnoops.brickognize.data.local.entity.PartEntity
-import com.frootsnoops.brickognize.data.repository.BinLocationRepository
 import com.frootsnoops.brickognize.data.repository.PartRepository
-import com.frootsnoops.brickognize.domain.model.BinLocation
+import com.frootsnoops.brickognize.domain.model.BackupPart
+import com.frootsnoops.brickognize.domain.model.BinLocationExport
 import com.frootsnoops.brickognize.domain.model.ImportSummary
 import com.frootsnoops.brickognize.domain.model.InvalidBackupException
 import com.frootsnoops.brickognize.domain.model.Result
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.CancellationException
@@ -26,19 +23,17 @@ import java.io.File
 
 class ImportBinLocationsUseCaseTest {
     
-    private lateinit var repository: BinLocationRepository
     private lateinit var partRepository: PartRepository
     private lateinit var useCase: ImportBinLocationsUseCase
     
     @BeforeEach
     fun setup() {
-        repository = mockk()
         partRepository = mockk()
-        useCase = ImportBinLocationsUseCase(repository, partRepository)
+        useCase = ImportBinLocationsUseCase(partRepository)
     }
     
     @Test
-    fun `import with valid JSON creates new bins`() = runTest {
+    fun `import passes the backup's bins to the repository`() = runTest {
         // Given
         val jsonString = """
             {
@@ -54,47 +49,14 @@ class ImportBinLocationsUseCaseTest {
             }
         """.trimIndent()
         
-        coEvery { repository.getAllBinLocations() } returns emptyList()
-        coEvery { repository.createBinLocation(any(), any()) } returns 1L
+        coEvery { partRepository.importBackup(any(), any()) } returns ImportSummary(binsImported = 1, partsImported = 0)
         
         // When
         val result = useCase(jsonString)
         
         // Then
-        assertTrue(result is Result.Success)
-        val summary = (result as Result.Success).data
-        assertEquals(1, summary.binsImported)
-        coVerify { repository.createBinLocation("New Bin", "Test bin") }
-    }
-    
-    @Test
-    fun `import skips duplicate bins`() = runTest {
-        // Given
-        val jsonString = """
-            {
-                "version": 1,
-                "exportedAt": 1234567890,
-                "binLocations": [
-                    {
-                        "label": "Existing Bin",
-                        "description": "Test",
-                        "createdAt": 1000
-                    }
-                ]
-            }
-        """.trimIndent()
-        
-        val existingBin = BinLocation(1, "Existing Bin", "Old description", 500L)
-        coEvery { repository.getAllBinLocations() } returns listOf(existingBin)
-        
-        // When
-        val result = useCase(jsonString)
-        
-        // Then
-        assertTrue(result is Result.Success)
-        val summary = (result as Result.Success).data
-        assertEquals(0, summary.binsImported) // 0 imported (skipped)
-        coVerify(exactly = 0) { repository.createBinLocation(any(), any()) }
+        assertEquals(Result.Success(ImportSummary(binsImported = 1, partsImported = 0)), result)
+        coVerify { partRepository.importBackup(listOf(BinLocationExport("New Bin", "Test bin", 1000)), emptyList()) }
     }
     
     @Test
@@ -130,35 +92,43 @@ class ImportBinLocationsUseCaseTest {
     @Test
     fun `import rethrows cancellation instead of returning an error`() = runTest {
         val jsonString = """{ "exportedAt": 1, "binLocations": [{ "label": "A1", "createdAt": 1000 }] }"""
-        coEvery { repository.getAllBinLocations() } returns emptyList()
-        coEvery { repository.createBinLocation(any(), any()) } throws CancellationException("cancelled")
+        coEvery { partRepository.importBackup(any(), any()) } throws CancellationException("cancelled")
 
         assertThrows<CancellationException> { useCase(jsonString) }
     }
 
     @Test
+    fun `import returns an error when saving fails`() = runTest {
+        coEvery { partRepository.importBackup(any(), any()) } throws IllegalStateException("disk full")
+
+        val result = useCase(backupJson())
+
+        assertTrue((result as? Result.Error)?.exception is IllegalStateException)
+    }
+
+    @Test
     fun `import accepts the sample v2 backup with legacy binLabel fields`() = runTest {
         val sampleJson = File("sample_backup_v2.json").readText()
-        coEvery { repository.getAllBinLocations() } returns emptyList()
-        coEvery { repository.createBinLocation("A1", "Top shelf") } returns 1L
-        coEvery { repository.createBinLocation("B2", null) } returns 2L
-        coEvery { partRepository.upsertParts(any()) } just Runs
-        coEvery { partRepository.updatePartBinLocations(any(), any(), any()) } just Runs
+        coEvery { partRepository.importBackup(any(), any()) } returns ImportSummary(binsImported = 2, partsImported = 3)
 
         val result = useCase(sampleJson)
 
-        assertEquals(Result.Success(ImportSummary(binsImported = 2, partsImported = 3)), result)
-        coVerify { partRepository.updatePartBinLocations("3001", listOf(1L), 5678L) }
-        coVerify { partRepository.updatePartBinLocations("3023", listOf(1L), 6678L) }
-        coVerify { partRepository.updatePartBinLocations("3002", emptyList(), 7678L) }
+        assertTrue(result is Result.Success)
+        coVerify {
+            partRepository.importBackup(
+                listOf(BinLocationExport("A1", "Top shelf", 1111), BinLocationExport("B2", null, 2222)),
+                listOf(
+                    BackupPart("3001", "Brick 2x4", "part", "Bricks", "https://img/3001.png", listOf("A1"), 1234, 5678),
+                    BackupPart("3023", "Plate 1x2", "part", "Plates", "https://img/3023.png", listOf("A1"), 2234, 6678),
+                    BackupPart("3002", "Brick 2x3", "part", "Bricks", null, emptyList(), 3234, 7678)
+                )
+            )
+        }
     }
 
     @Test
     fun `import accepts the backup the rejection cases start from`() = runTest {
-        coEvery { repository.getAllBinLocations() } returns emptyList()
-        coEvery { repository.createBinLocation("A1", null) } returns 1L
-        coEvery { partRepository.upsertParts(any()) } just Runs
-        coEvery { partRepository.updatePartBinLocations(any(), any(), any()) } just Runs
+        coEvery { partRepository.importBackup(any(), any()) } returns ImportSummary(binsImported = 1, partsImported = 1)
 
         val result = useCase(backupJson())
 
@@ -171,11 +141,8 @@ class ImportBinLocationsUseCaseTest {
             .mapIndexed { index, url ->
                 """{ "id": "$index", "name": "Part", "type": "part", "imgUrl": "$url", "createdAt": 1, "updatedAt": 2 }"""
             }
-        val savedParts = slot<List<PartEntity>>()
-        coEvery { repository.getAllBinLocations() } returns emptyList()
-        coEvery { repository.createBinLocation("A1", null) } returns 1L
-        coEvery { partRepository.upsertParts(capture(savedParts)) } just Runs
-        coEvery { partRepository.updatePartBinLocations(any(), any(), any()) } just Runs
+        val savedParts = slot<List<BackupPart>>()
+        coEvery { partRepository.importBackup(any(), capture(savedParts)) } returns ImportSummary(binsImported = 1, partsImported = 3)
 
         useCase(backupJson(part = parts.joinToString()))
 
@@ -188,8 +155,7 @@ class ImportBinLocationsUseCaseTest {
         val result = useCase(json)
 
         assertTrue((result as? Result.Error)?.exception is InvalidBackupException, case)
-        coVerify(exactly = 0) { repository.createBinLocation(any(), any()) }
-        coVerify(exactly = 0) { partRepository.upsertParts(any()) }
+        coVerify(exactly = 0) { partRepository.importBackup(any(), any()) }
     }
 
     companion object {
