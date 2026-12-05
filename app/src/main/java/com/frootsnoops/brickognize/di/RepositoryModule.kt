@@ -50,11 +50,12 @@ object RepositoryModule {
     @Provides
     @Singleton
     fun provideBrickognizeRepository(
+        database: BrickDatabase,
         api: BrickognizeApi,
         scanDao: ScanDao,
         partDao: PartDao,
         binLocationDao: BinLocationDao
     ): BrickognizeRepository {
-        return BrickognizeRepository(api, scanDao, partDao, binLocationDao)
+        return BrickognizeRepository(database, api, scanDao, partDao, binLocationDao)
     }
 }

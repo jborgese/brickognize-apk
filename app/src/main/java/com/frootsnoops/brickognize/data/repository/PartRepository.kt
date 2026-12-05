@@ -97,6 +97,20 @@ class PartRepository @Inject constructor(
         )
     }
 
+    suspend fun updatePartBinLocationsWithNewBin(
+        partId: String,
+        binLocationIds: List<Long>,
+        newBinLabel: String,
+        newBinDescription: String?
+    ) {
+        database.withTransaction {
+            val newBinId = binLocationDao.insertBinLocation(
+                BinLocationEntity(label = newBinLabel, description = newBinDescription)
+            )
+            updatePartBinLocations(partId, binLocationIds + newBinId)
+        }
+    }
+
     suspend fun deletePart(partId: String) {
         partDao.deletePart(partId)
     }

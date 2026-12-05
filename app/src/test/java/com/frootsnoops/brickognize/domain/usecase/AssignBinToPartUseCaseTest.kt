@@ -44,7 +44,7 @@ class AssignBinToPartUseCaseTest {
 
         assertThat(result).isInstanceOf(Result.Success::class.java)
         coVerify { partRepository.updatePartBinLocations(partId, listOf(binId), any()) }
-        coVerify(exactly = 0) { binLocationRepository.createBinLocation(any(), any()) }
+        coVerify(exactly = 0) { partRepository.updatePartBinLocationsWithNewBin(any(), any(), any(), any()) }
     }
 
     @Test
@@ -67,14 +67,11 @@ class AssignBinToPartUseCaseTest {
         val partId = "part-123"
         val newBinLabel = "A1"
         val newBinDescription = "Top shelf"
-        val createdBinId = 5L
         
-        coEvery { 
-            binLocationRepository.createBinLocation(newBinLabel, newBinDescription) 
-        } returns createdBinId
         coEvery { binLocationRepository.getAllBinLocations() } returns emptyList()
-        
-        coEvery { partRepository.updatePartBinLocations(partId, listOf(createdBinId), any()) } just Runs
+        coEvery {
+            partRepository.updatePartBinLocationsWithNewBin(partId, emptyList(), newBinLabel, newBinDescription)
+        } just Runs
 
         val result = useCase(
             partId = partId,
@@ -84,8 +81,19 @@ class AssignBinToPartUseCaseTest {
         )
 
         assertThat(result).isInstanceOf(Result.Success::class.java)
-        coVerify { binLocationRepository.createBinLocation(newBinLabel, newBinDescription) }
-        coVerify { partRepository.updatePartBinLocations(partId, listOf(createdBinId), any()) }
+        coVerify { partRepository.updatePartBinLocationsWithNewBin(partId, emptyList(), newBinLabel, newBinDescription) }
+    }
+
+    @Test
+    @DisplayName("Creating new bin keeps the part's other bins")
+    fun `create new bin keeps the part's other bins`() = runTest {
+        coEvery { binLocationRepository.getAllBinLocations() } returns emptyList()
+        coEvery { partRepository.updatePartBinLocationsWithNewBin("part-123", listOf(1L, 2L), "C3", null) } just Runs
+
+        val result = useCase(partId = "part-123", binIds = listOf(1L, 1L, 2L), newBinLabel = "C3")
+
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        coVerify { partRepository.updatePartBinLocationsWithNewBin("part-123", listOf(1L, 2L), "C3", null) }
     }
 
     @Test
@@ -99,7 +107,7 @@ class AssignBinToPartUseCaseTest {
 
         assertThat(result).isInstanceOf(Result.Success::class.java)
         coVerify { partRepository.updatePartBinLocations(partId, emptyList(), any()) }
-        coVerify(exactly = 0) { binLocationRepository.createBinLocation(any(), any()) }
+        coVerify(exactly = 0) { partRepository.updatePartBinLocationsWithNewBin(any(), any(), any(), any()) }
     }
 
     @Test
@@ -137,14 +145,9 @@ class AssignBinToPartUseCaseTest {
     fun `create new bin without description succeeds`() = runTest {
         val partId = "part-123"
         val newBinLabel = "B2"
-        val createdBinId = 10L
         
-        coEvery { 
-            binLocationRepository.createBinLocation(newBinLabel, null) 
-        } returns createdBinId
         coEvery { binLocationRepository.getAllBinLocations() } returns emptyList()
-        
-        coEvery { partRepository.updatePartBinLocations(partId, listOf(createdBinId), any()) } just Runs
+        coEvery { partRepository.updatePartBinLocationsWithNewBin(partId, emptyList(), newBinLabel, null) } just Runs
 
         val result = useCase(
             partId = partId,
@@ -154,8 +157,7 @@ class AssignBinToPartUseCaseTest {
         )
 
         assertThat(result).isInstanceOf(Result.Success::class.java)
-        coVerify { binLocationRepository.createBinLocation(newBinLabel, null) }
-        coVerify { partRepository.updatePartBinLocations(partId, listOf(createdBinId), any()) }
+        coVerify { partRepository.updatePartBinLocationsWithNewBin(partId, emptyList(), newBinLabel, null) }
     }
 
     @Test

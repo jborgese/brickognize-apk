@@ -26,14 +26,6 @@ class BinLocationRepository @Inject constructor(
         return binLocationDao.getBinLocationById(id)?.toDomainModel()
     }
     
-    suspend fun createBinLocation(label: String, description: String? = null): Long {
-        val entity = BinLocationEntity(
-            label = label,
-            description = description
-        )
-        return binLocationDao.insertBinLocation(entity)
-    }
-    
     suspend fun updateBinLocation(binLocation: BinLocation) {
         val entity = BinLocationEntity(
             id = binLocation.id,
