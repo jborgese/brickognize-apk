@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,17 +27,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.ui.components.BrickPartImage
 import com.frootsnoops.brickognize.ui.components.ErrorCard
+import com.frootsnoops.brickognize.ui.components.PartCard
 import java.util.Locale
 import com.frootsnoops.brickognize.util.naturalSortComparator
 
@@ -467,107 +464,6 @@ fun BinDetailsView(
                 items(parts) { part ->
                     PartCard(part = part, onDelete = { onDeletePart(part) })
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun PartCard(part: BrickItem, onDelete: () -> Unit) {
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Part?") },
-            text = { Text("Are you sure you want to delete \"${part.name}\"?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDelete()
-                        showDeleteConfirm = false
-                    }
-                ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onLongPress = {
-                        showDeleteConfirm = true
-                    }
-                )
-            }
-    ) {
-        val context = LocalContext.current
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Card(
-                modifier = Modifier.size(60.dp)
-            ) {
-                val sizePx = with(androidx.compose.ui.platform.LocalDensity.current) { 60.dp.roundToPx() }
-                BrickPartImage(
-                    part = part,
-                    modifier = Modifier.fillMaxSize(),
-                    sizePx = sizePx
-                )
-            }
-            
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = part.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                
-                Text(
-                    text = "ID: ${part.id}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                
-                part.category?.let { category ->
-                    Text(
-                        text = category,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                }
-            }
-
-            // BrickLink icon button to view part on BrickLink
-            IconButton(
-                onClick = {
-                    val url = "https://www.bricklink.com/v2/catalog/catalogitem.page?P=${part.id}#T=C"
-                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                    context.startActivity(intent)
-                },
-                modifier = Modifier.size(32.dp * 1.1f)
-            ) {
-                Icon(
-                    painter = painterResource(id = com.frootsnoops.brickognize.R.drawable.bricklink_icon),
-                    contentDescription = "View on BrickLink",
-                    tint = Color.Unspecified
-                )
             }
         }
     }

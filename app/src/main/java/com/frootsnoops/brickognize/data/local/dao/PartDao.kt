@@ -70,6 +70,16 @@ interface PartDao {
     @Query("SELECT part_id AS partId, bin_location_id AS binLocationId FROM part_bin_assignments")
     fun getAllPartBinAssignmentsFlow(): Flow<List<PartBinAssignmentRef>>
     
+    @Query(
+        """
+        SELECT * FROM parts
+        WHERE id LIKE '%' || :query || '%'
+           OR name LIKE '%' || :query || '%'
+        ORDER BY name ASC
+        """
+    )
+    fun searchPartsFlow(query: String): Flow<List<PartEntity>>
+
     @Query("SELECT * FROM parts ORDER BY updated_at DESC LIMIT :limit")
     fun getRecentPartsFlow(limit: Int = 50): Flow<List<PartEntity>>
 

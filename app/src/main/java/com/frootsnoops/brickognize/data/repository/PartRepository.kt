@@ -34,25 +34,11 @@ class PartRepository @Inject constructor(
         }
     }
     
-    fun getPartsByBinLocationFlow(binLocationId: Long): Flow<List<BrickItem>> {
-        return combine(
-            partDao.getPartsByBinLocationFlow(binLocationId),
-            partDao.getAllPartBinAssignmentsFlow(),
-            binLocationDao.getAllBinLocationsFlow()
-        ) { parts, assignments, bins ->
-            val binEntitiesById = bins.associateBy { it.id }
-            val binIdsByPart = assignments
-                .groupBy { it.partId }
-                .mapValues { (_, refs) -> refs.map { it.binLocationId }.distinct() }
-            parts.map { part ->
-                val partBinLocations = binIdsByPart[part.id]
-                    .orEmpty()
-                    .mapNotNull { binId -> binEntitiesById[binId]?.toDomainModel() }
-                    .sortedBy { it.label.uppercase() }
-                part.toDomainModel(partBinLocations)
-            }
-        }
-    }
+    fun getPartsByBinLocationFlow(binLocationId: Long): Flow<List<BrickItem>> =
+        partDao.getPartsByBinLocationFlow(binLocationId).withBinLocations()
+
+    fun searchPartsFlow(query: String): Flow<List<BrickItem>> =
+        partDao.searchPartsFlow(query).withBinLocations()
     
     suspend fun getPartsByBinLocation(binLocationId: Long): List<BrickItem> {
         val parts = partDao.getPartsByBinLocation(binLocationId)
@@ -149,6 +135,24 @@ class PartRepository @Inject constructor(
             .mapValues { (_, refs) -> refs.map { it.binLocationId }.distinct() }
     }
     
+    private fun Flow<List<PartEntity>>.withBinLocations(): Flow<List<BrickItem>> = combine(
+        this,
+        partDao.getAllPartBinAssignmentsFlow(),
+        binLocationDao.getAllBinLocationsFlow()
+    ) { parts, assignments, bins ->
+        val binEntitiesById = bins.associateBy { it.id }
+        val binIdsByPart = assignments
+            .groupBy { it.partId }
+            .mapValues { (_, refs) -> refs.map { it.binLocationId }.distinct() }
+        parts.map { part ->
+            val partBinLocations = binIdsByPart[part.id]
+                .orEmpty()
+                .mapNotNull { binId -> binEntitiesById[binId]?.toDomainModel() }
+                .sortedBy { it.label.uppercase() }
+            part.toDomainModel(partBinLocations)
+        }
+    }
+
     private fun PartEntity.toDomainModel(binLocations: List<BinLocation> = emptyList()) = BrickItem(
         id = id,
         name = name,
