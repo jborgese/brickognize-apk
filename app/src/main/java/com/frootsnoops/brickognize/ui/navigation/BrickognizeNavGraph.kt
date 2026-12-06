@@ -16,6 +16,7 @@ import com.frootsnoops.brickognize.ui.results.ResultsScreen
 import com.frootsnoops.brickognize.ui.scan.ScanScreen
 import com.frootsnoops.brickognize.ui.scan.ScanViewModel
 import com.frootsnoops.brickognize.ui.scan.ScanUiState
+import com.frootsnoops.brickognize.ui.search.SearchScreen
 
 @Composable
 fun BrickognizeNavGraph(
@@ -37,6 +38,17 @@ fun BrickognizeNavGraph(
                 },
                 onNavigateToBins = {
                     navController.navigate(Screen.Bins.route)
+                },
+                onNavigateToSearch = {
+                    navController.navigate(Screen.Search.route)
+                }
+            )
+        }
+
+        composable(Screen.Search.route) {
+            SearchScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }

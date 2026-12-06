@@ -8,6 +8,7 @@ A personal Android app for recognizing LEGO parts, sets, and minifigures using t
 - 🗂️ **Bin Organization**: Assign parts to custom bin locations for easy physical organization
 - 📊 **Local Storage**: All data stored locally on device using Room database
 - 📜 **Scan History**: View past scans and their results
+- 🔍 **Part Search**: Find saved parts by part number or name and see which bins hold them
 - 🔌 **Offline-First**: No external backend required (except Brickognize API for recognition)
 
 ## Tech Stack
@@ -46,6 +47,7 @@ app/src/main/java/com/frootsnoops/brickognize/
 │   ├── navigation/           # Navigation setup
 │   ├── results/              # Recognition results screen
 │   ├── scan/                 # Scan/camera screen
+│   ├── search/               # Part search screen
 │   └── theme/                # Compose theme
 ├── util/                     # Utility classes and extensions
 ├── BrickognizeApp.kt         # Application class
@@ -149,7 +151,7 @@ Database name: `brick_database`
 ### UI Layer
 
 - **ViewModels**: State management for each screen
-- **Screens**: Jetpack Compose UI for Home, Scan, Results, History, Bins
+- **Screens**: Jetpack Compose UI for Home, Scan, Results, History, Bins, Search
 - **Navigation**: NavHost-based navigation between screens
 
 ## Usage
@@ -160,6 +162,7 @@ Database name: `brick_database`
 4. **Assign Bins**: Tap "Assign Bin" on any result to create or select a bin location
 5. **History**: Access past scans from the home screen
 6. **Bins**: View all bins and parts assigned to each
+7. **Search**: Find a saved part by number or name, and see which bins it's in
 
 ## TODO / Future Improvements
 

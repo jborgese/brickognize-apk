@@ -105,6 +105,26 @@ class PartRepositoryIntegrationTest {
     }
 
     @Test
+    fun searchPartsFlow_matchesIdOrNameIgnoringCase_sortedByNameWithBins() = runTest {
+        val binId = database.binLocationDao().insertBinLocation(BinLocationEntity(label = "A1"))
+        partRepository.upsertParts(
+            listOf(
+                PartEntity(id = "3001", name = "Brick 2 x 4", type = "part"),
+                PartEntity(id = "3003", name = "Brick 2 x 2", type = "part"),
+                PartEntity(id = "3024", name = "Plate 1 x 1", type = "part")
+            )
+        )
+        partRepository.updatePartBinLocation("3001", binId)
+
+        val byName = partRepository.searchPartsFlow("brick").first()
+        val byId = partRepository.searchPartsFlow("302").first()
+
+        assertThat(byName.map { it.id }).containsExactly("3003", "3001").inOrder()
+        assertThat(byName.last().binLocations.map { it.label }).containsExactly("A1")
+        assertThat(byId.map { it.id }).containsExactly("3024")
+    }
+
+    @Test
     fun clearBinAssignment_removesPartFromBin() = runTest {
         // Given
         val bin = BinLocationEntity(label = "C3")

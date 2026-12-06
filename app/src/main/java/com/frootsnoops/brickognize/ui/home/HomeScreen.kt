@@ -16,6 +16,7 @@ fun HomeScreen(
     onNavigateToScan: () -> Unit,
     onNavigateToHistory: () -> Unit,
     onNavigateToBins: () -> Unit,
+    onNavigateToSearch: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     Scaffold(
@@ -59,6 +60,40 @@ fun HomeScreen(
         }
         
         // Quick access navigation cards
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onNavigateToSearch
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Search Parts",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = "Navigate",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             onClick = onNavigateToHistory

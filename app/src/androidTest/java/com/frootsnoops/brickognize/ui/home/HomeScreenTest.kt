@@ -29,6 +29,7 @@ class HomeScreenTest {
                     onNavigateToScan = { scanClicked = true },
                     onNavigateToHistory = { historyClicked = true },
                     onNavigateToBins = { binsClicked = true },
+                    onNavigateToSearch = {},
                     viewModel = mockk(relaxed = true)
                 )
             }
@@ -37,6 +38,7 @@ class HomeScreenTest {
         // Then
         composeTestRule.onNodeWithText("Brickognize").assertExists()
         composeTestRule.onNodeWithText("Scan Brick").assertExists()
+        composeTestRule.onNodeWithText("Search Parts").assertExists()
         composeTestRule.onNodeWithText("Scan History").assertExists()
         composeTestRule.onNodeWithText("Bin Locations").assertExists()
         composeTestRule.onNodeWithText("How to use").assertExists()
@@ -53,6 +55,7 @@ class HomeScreenTest {
                     onNavigateToScan = { scanClicked = true },
                     onNavigateToHistory = {},
                     onNavigateToBins = {},
+                    onNavigateToSearch = {},
                     viewModel = mockk(relaxed = true)
                 )
             }
@@ -66,6 +69,27 @@ class HomeScreenTest {
     }
 
     @Test
+    fun searchPartsCard_clickTriggersNavigation() {
+        var searchClicked = false
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                HomeScreen(
+                    onNavigateToScan = {},
+                    onNavigateToHistory = {},
+                    onNavigateToBins = {},
+                    onNavigateToSearch = { searchClicked = true },
+                    viewModel = mockk(relaxed = true)
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Search Parts").performClick()
+
+        assert(searchClicked)
+    }
+
+    @Test
     fun scanHistoryCard_clickTriggersNavigation() {
         // Given
         var historyClicked = false
@@ -76,6 +100,7 @@ class HomeScreenTest {
                     onNavigateToScan = {},
                     onNavigateToHistory = { historyClicked = true },
                     onNavigateToBins = {},
+                    onNavigateToSearch = {},
                     viewModel = mockk(relaxed = true)
                 )
             }
@@ -99,6 +124,7 @@ class HomeScreenTest {
                     onNavigateToScan = {},
                     onNavigateToHistory = {},
                     onNavigateToBins = { binsClicked = true },
+                    onNavigateToSearch = {},
                     viewModel = mockk(relaxed = true)
                 )
             }
@@ -119,6 +145,7 @@ class HomeScreenTest {
                     onNavigateToScan = {},
                     onNavigateToHistory = {},
                     onNavigateToBins = {},
+                    onNavigateToSearch = {},
                     viewModel = mockk(relaxed = true)
                 )
             }
@@ -139,12 +166,13 @@ class HomeScreenTest {
                     onNavigateToScan = {},
                     onNavigateToHistory = {},
                     onNavigateToBins = {},
+                    onNavigateToSearch = {},
                     viewModel = mockk(relaxed = true)
                 )
             }
         }
 
         // Verify accessibility
-        composeTestRule.onAllNodesWithContentDescription("Navigate").assertCountEquals(2)
+        composeTestRule.onAllNodesWithContentDescription("Navigate").assertCountEquals(3)
     }
 }
