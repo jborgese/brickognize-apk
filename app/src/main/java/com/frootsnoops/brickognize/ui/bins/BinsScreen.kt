@@ -132,43 +132,55 @@ private fun BinsContent(
         }
     }
 
+    val selectedBin = uiState.selectedBin
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.bin_locations)) },
+                title = {
+                    Text(
+                        if (selectedBin != null) {
+                            selectedBin.label.uppercase(Locale.getDefault())
+                        } else {
+                            stringResource(R.string.bin_locations)
+                        }
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = if (selectedBin != null) onClearSelection else onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options))
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.bins_export)) },
-                            onClick = {
-                                showMenu = false
-                                onExport()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.FileUpload, contentDescription = null)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.bins_import)) },
-                            onClick = {
-                                showMenu = false
-                                onImport()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Default.FileDownload, contentDescription = null)
-                            }
-                        )
+                    if (selectedBin == null) {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options))
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.bins_export)) },
+                                onClick = {
+                                    showMenu = false
+                                    onExport()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.FileUpload, contentDescription = null)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.bins_import)) },
+                                onClick = {
+                                    showMenu = false
+                                    onImport()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.FileDownload, contentDescription = null)
+                                }
+                            )
+                        }
                     }
                 }
             )
@@ -232,15 +244,14 @@ private fun BinsContent(
             }
             
             else -> {
-                val selectedBin = uiState.selectedBin
                 if (selectedBin != null) {
                     // Show parts in selected bin
                     BinDetailsView(
                         bin = selectedBin,
                         parts = uiState.partsInSelectedBin,
                         isLoadingParts = uiState.isLoadingBinParts,
-                        onBack = onClearSelection,
-                        onDeletePart = onDeletePart
+                        onDeletePart = onDeletePart,
+                        modifier = Modifier.padding(paddingValues)
                     )
                 } else {
                     // Show bins list
@@ -438,80 +449,64 @@ fun BinCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BinDetailsView(
     bin: BinLocation,
     parts: List<BrickItem>,
     isLoadingParts: Boolean,
-    onBack: () -> Unit,
-    onDeletePart: (BrickItem) -> Unit
+    onDeletePart: (BrickItem) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(bin.label.uppercase(Locale.getDefault())) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            bin.description?.let { desc ->
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer
-                        )
-                    ) {
-                        Text(
-                            text = desc,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        bin.description?.let { desc ->
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Text(
+                        text = desc,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
-            
-            if (isLoadingParts) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
+        }
+
+        if (isLoadingParts) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
-            } else if (parts.isEmpty()) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.bins_detail_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            }
+        } else if (parts.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.bins_detail_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            } else {
-                items(parts) { part ->
-                    PartCard(part = part, onDelete = { onDeletePart(part) })
-                }
+            }
+        } else {
+            items(parts) { part ->
+                PartCard(part = part, onDelete = { onDeletePart(part) })
             }
         }
     }
