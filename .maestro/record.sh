@@ -321,6 +321,7 @@ main() {
   run_dir=$(mktemp -d)
   push_if_changed "$MAESTRO_DIR/fixtures/demo-bins.json" "$DEVICE_BACKUP"
   push_if_changed "$MAESTRO_DIR/fixtures/scan-photo.jpg" "$DEVICE_PHOTO"
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$DEVICE_PHOTO" >/dev/null
   enter_demo_mode
 
   stamp="$(date +%Y-%m-%d_%H%M%S)_$(git -C "$REPO_ROOT" describe --always --dirty)"
