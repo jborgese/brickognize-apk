@@ -1,0 +1,33 @@
+appId: com.frootsnoops.brickognize
+tags:
+  - home
+  - bins
+---
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 15000
+- tapOn: "Bin Locations"
+- extendedWaitUntil:
+    visible: "Drawer 3"
+    timeout: 5000
+- tapOn: "Alphabetical"
+- tapOn: "A1"
+- extendedWaitUntil:
+    visible: "Brick 2 x 4"
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible: "Drawer 3"
+    timeout: 5000
+- tapOn: "Delete bin Drawer 3"
+- extendedWaitUntil:
+    visible: "Delete Bin?"
+    timeout: 5000
+- tapOn: "Delete"
+- extendedWaitUntil:
+    notVisible: "Drawer 3"
+    timeout: 5000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 5000

@@ -1,0 +1,8 @@
+appId: com.frootsnoops.brickognize
+---
+- tapOn: "Scan Brick"
+- tapOn: "Select from Gallery"
+- tapOn: "Photo taken on .*"
+- extendedWaitUntil:
+    visible: "Top Match"
+    timeout: 60000

@@ -1,0 +1,26 @@
+appId: com.frootsnoops.brickognize
+tags:
+  - home
+  - search
+---
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 15000
+- tapOn: "Search Parts"
+- tapOn:
+    text: "Search by part number or name"
+    index: 0
+- inputText: "brick"
+- extendedWaitUntil:
+    visible: "Brick 2 x 4"
+    timeout: 5000
+- tapOn: "Clear"
+- inputText: "2614"
+- extendedWaitUntil:
+    visible: "Minifigure, Utensil Fishing Rod"
+    timeout: 5000
+- hideKeyboard
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 5000

@@ -1,0 +1,4 @@
+appId: com.frootsnoops.brickognize
+---
+- runFlow: common/wipe-and-launch.yaml
+- runFlow: common/import-demo-bins.yaml

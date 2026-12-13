@@ -1,0 +1,28 @@
+appId: com.frootsnoops.brickognize
+tags:
+  - home
+  - scan
+  - results
+  - bins
+---
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 15000
+- runFlow: ../setup/common/scan-demo-photo.yaml
+- tapOn:
+    text: "Assign Bins"
+    index: 0
+- extendedWaitUntil:
+    visible: "Assign Bin Locations"
+    timeout: 5000
+- tapOn: "Create New Bin"
+- tapOn: "Bin Label"
+- inputText: "A1"
+- tapOn: "Create"
+- extendedWaitUntil:
+    visible: "Edit Bins"
+    timeout: 5000
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 5000

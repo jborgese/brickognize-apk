@@ -1,0 +1,15 @@
+appId: com.frootsnoops.brickognize
+---
+- tapOn: "Bin Locations"
+- tapOn: "More options"
+- tapOn: "Import Bins"
+- tapOn: "Show roots"
+- tapOn: "Downloads"
+- tapOn: "brickognize-demo-bins.json"
+- extendedWaitUntil:
+    visible: "Drawer 3"
+    timeout: 15000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 5000
