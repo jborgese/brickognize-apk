@@ -115,6 +115,7 @@ Screens live in `ui/<feature>/` as `<Feature>Screen.kt` plus `<Feature>ViewModel
 - **No IO in composables.** The ViewModel calls use cases or repositories and exposes the result as state.
 - **Derived values, not effects.** Compute from state inline or with `remember(key)`; never copy state into a second `mutableStateOf` from a `LaunchedEffect`.
 - **Placement.** Composables private to one screen stay in that screen's file as `private` functions; anything used by two screens moves to `ui/components/`.
+- **Text and previews.** User-facing text comes from `res/values/strings.xml` through `stringResource` (`pluralStringResource` for counts). Each screen's stateless content composable has `@LightDarkPreviews` of its main states, built from the sample data in `PreviewSamples` (`ui/preview/Previews.kt`).
 
 ### Data
 
@@ -188,7 +189,7 @@ When no row covers the case: match the file you are editing, use the canonical r
 
 ### UI
 
-- `ui/history/HistoryScreen.kt` - screen that takes its ViewModel as a parameter and renders list state
+- `ui/history/HistoryScreen.kt` - screen that takes its ViewModel as a parameter, hands its state to a private content composable, and previews its content, empty, and error states in light and dark
 - `ui/history/HistoryViewModel.kt` - `MutableStateFlow` UI state exposed with `asStateFlow()`
 - `ui/scan/ScanViewModel.kt` - sealed UI state, and rethrowing `CancellationException`
 - `ui/components/ErrorCard.kt` - rendering a `UserError`

@@ -1,4 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Brickognize</string>
+
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="home">Home</string>
+    <string name="more_options">More options</string>
+    <string name="part_id">ID: %1$s</string>
+    <string name="view_on_bricklink">View on BrickLink</string>
+    <string name="sort_by">Sort by:</string>
+    <string name="sort_alphabetical">Alphabetical</string>
+    <string name="sort_last_modified">Last Modified</string>
+    <string name="scan_history">Scan History</string>
+    <string name="search_parts">Search Parts</string>
+    <string name="bin_locations">Bin Locations</string>
+
+    <string name="home_scan_brick">Scan Brick</string>
+    <string name="home_how_to_use_title">How to use</string>
+    <string name="home_how_to_use_steps">1. Tap \'Scan Brick\' to take a photo\n2. View recognition results\n3. Assign parts to bin locations\n4. Access your history anytime</string>
+
+    <string name="scan_title">Scan %1$s</string>
+    <string name="scan_prompt">Take or select a photo of your LEGO %1$s</string>
+    <string name="scan_take_photo">Take Photo</string>
+    <string name="scan_select_from_gallery">Select from Gallery</string>
+    <string name="scan_recognizing">Recognizing…</string>
+    <string name="scan_sending_image">Sending image to Brickognize API</string>
+
+    <string name="results_title">Recognition Results</string>
+    <string name="results_scan_again">Scan Again</string>
+    <string name="results_top_match">Top Match</string>
+    <string name="results_other_matches">Other Matches</string>
+    <string name="results_empty">No results to display</string>
+    <string name="results_no_bins">No bins</string>
+    <string name="results_bin_summary_more">%1$s +%2$d</string>
+    <string name="results_confidence">Confidence: %1$d%%</string>
+    <string name="results_assign_bins">Assign Bins</string>
+    <string name="results_edit_bins">Edit Bins</string>
+    <string name="results_feedback_correct">Correct</string>
+    <string name="results_feedback_incorrect">Incorrect</string>
+    <string name="results_cooldown_seconds">%1$ds</string>
+
+    <string name="bin_picker_title">Assign Bin Locations</string>
+    <string name="bin_picker_create_new">Create New Bin</string>
+    <string name="bin_picker_label">Bin Label</string>
+    <string name="bin_picker_label_placeholder">e.g., A1, Drawer 3</string>
+    <string name="bin_picker_duplicate_label">A bin with this name already exists</string>
+    <string name="bin_picker_description">Description (optional)</string>
+    <string name="bin_picker_create">Create</string>
+    <string name="bin_picker_clear_selection">Clear Selection</string>
+    <string name="bin_picker_apply">Apply</string>
+
+    <string name="bins_export">Export Bins</string>
+    <string name="bins_import">Import Bins</string>
+    <string name="bins_export_subject">Brickognize Bin Locations Export</string>
+    <string name="bins_export_chooser_title">Export Bin Locations</string>
+    <string name="bins_empty_title">No bins created yet</string>
+    <string name="bins_empty_body">Create bins when assigning parts</string>
+    <string name="bins_delete_title">Delete Bin?</string>
+    <string name="bins_delete_message">Are you sure you want to delete \"%1$s\"? Parts assigned to this bin will remain in your catalog but lose this assignment.</string>
+    <string name="bins_delete_bin">Delete bin %1$s</string>
+    <string name="bins_detail_empty">No parts assigned to this bin yet</string>
+    <plurals name="bins_part_count">
+        <item quantity="one">%1$d part</item>
+        <item quantity="other">%1$d parts</item>
+    </plurals>
+
+    <string name="history_empty_title">No scan history yet</string>
+    <string name="history_empty_body">Start scanning to build your history</string>
+    <string name="history_unknown_item">Unknown item</string>
+    <string name="history_bin">Bin: %1$s</string>
+    <plurals name="history_match_count">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+
+    <string name="search_hint">Search by part number or name</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_no_results">No parts found for \"%1$s\"</string>
+
+    <string name="part_delete_title">Delete Part?</string>
+    <string name="part_delete_message">Are you sure you want to delete \"%1$s\"?</string>
 </resources>

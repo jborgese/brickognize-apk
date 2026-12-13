@@ -1,5 +1,6 @@
 package com.frootsnoops.brickognize.ui.bins
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -155,6 +156,70 @@ class BinsScreenTest {
         composeTestRule.onNodeWithText("Dismiss").performClick()
 
         verify { mockViewModel.clearError() }
+    }
+
+    @Test
+    fun binsScreen_binPartsLoading_showsProgressInsteadOfEmptyMessage() {
+        val bin = BinLocation(id = 1L, label = "A1", createdAt = 1_000L)
+        val mockViewModel = createViewModel(
+            BinsUiState(
+                bins = listOf(BinWithCount(binLocation = bin, partCount = 2)),
+                selectedBin = bin,
+                isLoadingBinParts = true
+            )
+        )
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                BinsScreen(onNavigateBack = {}, viewModel = mockViewModel)
+            }
+        }
+
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+        composeTestRule.onNodeWithText("No parts assigned to this bin yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun binsScreen_binSelected_topBarShowsUppercaseBinLabel() {
+        val bin = BinLocation(id = 1L, label = "a1", createdAt = 1_000L)
+        val mockViewModel = createViewModel(
+            BinsUiState(
+                bins = listOf(BinWithCount(binLocation = bin, partCount = 0)),
+                selectedBin = bin
+            )
+        )
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                BinsScreen(onNavigateBack = {}, viewModel = mockViewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithText("A1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Bin Locations").assertDoesNotExist()
+    }
+
+    @Test
+    fun binsScreen_binSelected_backClearsSelectionInsteadOfLeavingBins() {
+        val bin = BinLocation(id = 1L, label = "a1", createdAt = 1_000L)
+        val mockViewModel = createViewModel(
+            BinsUiState(
+                bins = listOf(BinWithCount(binLocation = bin, partCount = 0)),
+                selectedBin = bin
+            )
+        )
+        var navigatedBack = false
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                BinsScreen(onNavigateBack = { navigatedBack = true }, viewModel = mockViewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+
+        verify { mockViewModel.clearSelection() }
+        assertThat(navigatedBack).isFalse()
     }
 
     private fun createViewModel(initialState: BinsUiState): BinsViewModel {

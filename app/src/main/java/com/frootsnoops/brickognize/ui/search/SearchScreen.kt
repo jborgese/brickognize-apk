@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,14 +29,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.frootsnoops.brickognize.R
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.ui.components.ErrorCard
 import com.frootsnoops.brickognize.ui.components.PartCard
+import com.frootsnoops.brickognize.ui.preview.LightDarkPreviews
+import com.frootsnoops.brickognize.ui.preview.PreviewSamples
+import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     onNavigateBack: () -> Unit,
@@ -43,15 +48,33 @@ fun SearchScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    SearchContent(
+        uiState = uiState,
+        onNavigateBack = onNavigateBack,
+        onQueryChange = viewModel::onQueryChange,
+        onClearError = viewModel::clearError,
+        onDeletePart = viewModel::deletePart
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchContent(
+    uiState: SearchUiState,
+    onNavigateBack: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onClearError: () -> Unit,
+    onDeletePart: (String) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Search Parts") },
+                title = { Text(stringResource(R.string.search_parts)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -67,19 +90,20 @@ fun SearchScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            SearchField(query = uiState.query, onQueryChange = viewModel::onQueryChange)
+            SearchField(query = uiState.query, onQueryChange = onQueryChange)
 
             uiState.error?.let { error ->
-                ErrorCard(error = error, onDismiss = viewModel::clearError)
+                ErrorCard(error = error, onDismiss = onClearError)
             }
 
             when {
                 uiState.query.isBlank() -> SearchHint()
                 uiState.results.isNotEmpty() -> SearchResults(
                     results = uiState.results,
-                    onDeletePart = viewModel::deletePart
+                    onDeletePart = onDeletePart
                 )
                 !uiState.isSearching -> NoResultsMessage(query = uiState.resultsQuery)
+                else -> SearchProgress()
             }
         }
     }
@@ -96,7 +120,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
                 onSearch = {},
                 expanded = false,
                 onExpandedChange = {},
-                placeholder = { Text("Search by part number or name") },
+                placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
@@ -108,7 +132,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Clear"
+                                contentDescription = stringResource(R.string.search_clear)
                             )
                         }
                     }
@@ -142,11 +166,23 @@ private fun SearchHint() {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Search by part number or name",
+                text = stringResource(R.string.search_hint),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun SearchProgress() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
     }
 }
 
@@ -159,7 +195,7 @@ private fun NoResultsMessage(query: String) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "No parts found for \"$query\"",
+            text = stringResource(R.string.search_no_results, query),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -179,5 +215,38 @@ private fun SearchResults(results: List<BrickItem>, onDeletePart: (String) -> Un
                 onDelete = { onDeletePart(part.id) }
             )
         }
+    }
+}
+
+@LightDarkPreviews
+@Composable
+private fun SearchHintPreview() {
+    SearchContentPreview(SearchUiState())
+}
+
+@LightDarkPreviews
+@Composable
+private fun SearchResultsPreview() {
+    SearchContentPreview(
+        SearchUiState(query = "brick", results = PreviewSamples.parts.take(2), resultsQuery = "brick")
+    )
+}
+
+@LightDarkPreviews
+@Composable
+private fun SearchNoResultsPreview() {
+    SearchContentPreview(SearchUiState(query = "zzz", resultsQuery = "zzz"))
+}
+
+@Composable
+private fun SearchContentPreview(uiState: SearchUiState) {
+    BrickognizeTheme {
+        SearchContent(
+            uiState = uiState,
+            onNavigateBack = {},
+            onQueryChange = {},
+            onClearError = {},
+            onDeletePart = {}
+        )
     }
 }

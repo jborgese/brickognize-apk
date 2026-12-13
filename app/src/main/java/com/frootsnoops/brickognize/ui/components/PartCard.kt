@@ -10,8 +10,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.frootsnoops.brickognize.R
 import com.frootsnoops.brickognize.domain.model.BrickItem
 
 @Composable
@@ -21,8 +23,8 @@ fun PartCard(part: BrickItem, onDelete: () -> Unit, modifier: Modifier = Modifie
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Part?") },
-            text = { Text("Are you sure you want to delete \"${part.name}\"?") },
+            title = { Text(stringResource(R.string.part_delete_title)) },
+            text = { Text(stringResource(R.string.part_delete_message, part.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -30,12 +32,12 @@ fun PartCard(part: BrickItem, onDelete: () -> Unit, modifier: Modifier = Modifie
                         showDeleteConfirm = false
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -82,7 +84,7 @@ fun PartCard(part: BrickItem, onDelete: () -> Unit, modifier: Modifier = Modifie
                 )
 
                 Text(
-                    text = "ID: ${part.id}",
+                    text = stringResource(R.string.part_id, part.id),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -116,8 +118,8 @@ fun PartCard(part: BrickItem, onDelete: () -> Unit, modifier: Modifier = Modifie
                 modifier = Modifier.size(32.dp * 1.1f)
             ) {
                 Icon(
-                    painter = painterResource(id = com.frootsnoops.brickognize.R.drawable.bricklink_icon),
-                    contentDescription = "View on BrickLink",
+                    painter = painterResource(id = R.drawable.bricklink_icon),
+                    contentDescription = stringResource(R.string.view_on_bricklink),
                     tint = Color.Unspecified
                 )
             }

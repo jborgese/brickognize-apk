@@ -3,11 +3,13 @@ package com.frootsnoops.brickognize.ui.history
 import app.cash.turbine.test
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.domain.model.ScanHistoryItem
+import com.frootsnoops.brickognize.domain.model.toUserError
 import com.frootsnoops.brickognize.domain.usecase.GetScanHistoryUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.DisplayName
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @DisplayName("HistoryViewModel Tests")
@@ -159,5 +162,17 @@ class HistoryViewModelTest {
             assertThat(first.topItem?.name).isEqualTo("Part 1")
             assertThat(first.topItem?.score).isEqualTo(0.95)
         }
+    }
+
+    @Test
+    @DisplayName("A failed history load stops loading and shows an error")
+    fun `failed history load shows error`() = runTest {
+        every { getScanHistoryUseCase(50) } returns flow { throw IOException("disk read failed") }
+
+        val failingViewModel = HistoryViewModel(getScanHistoryUseCase)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(failingViewModel.uiState.value)
+            .isEqualTo(HistoryUiState(error = IOException("disk read failed").toUserError()))
     }
 }

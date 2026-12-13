@@ -3,9 +3,12 @@ package com.frootsnoops.brickognize.ui.results
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.frootsnoops.brickognize.domain.model.RecognitionResult
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -77,9 +80,40 @@ class ResultsScreenTest {
         assert(homeClicked)
     }
 
-    private fun createMockViewModel(): ResultsViewModel {
+    @Test
+    fun resultsScreen_error_showsErrorCardAndDismissClearsIt() {
+        val error = UserError.Storage(message = "Couldn't save the bin assignment.")
+        val mockViewModel = createMockViewModel(
+            ResultsUiState(
+                recognitionResult = RecognitionResult(
+                    listingId = "listing-1",
+                    topCandidate = null,
+                    candidates = emptyList()
+                ),
+                error = error
+            )
+        )
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                ResultsScreen(
+                    onNavigateBack = {},
+                    onNavigateHome = {},
+                    onNavigateToScan = {},
+                    viewModel = mockViewModel
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(error.message).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Dismiss").performClick()
+
+        verify { mockViewModel.clearError() }
+    }
+
+    private fun createMockViewModel(state: ResultsUiState = ResultsUiState()): ResultsViewModel {
         val mockViewModel: ResultsViewModel = mockk(relaxed = true)
-        every { mockViewModel.uiState } returns MutableStateFlow(ResultsUiState())
+        every { mockViewModel.uiState } returns MutableStateFlow(state)
         return mockViewModel
     }
 }

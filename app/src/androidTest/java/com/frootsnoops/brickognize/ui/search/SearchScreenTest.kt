@@ -1,6 +1,8 @@
 package com.frootsnoops.brickognize.ui.search
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -45,6 +47,13 @@ class SearchScreenTest {
         setScreen(SearchUiState(query = "zzz"))
 
         composeTestRule.onNodeWithText("No parts found for \"zzz\"").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchScreen_firstSearchPending_showsProgress() {
+        setScreen(SearchUiState(query = "zzz"))
+
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 
     @Test

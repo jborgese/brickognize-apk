@@ -42,6 +42,7 @@ data class BinsUiState(
     val binLastModifiedAt: Map<Long, Long> = emptyMap(),
     val selectedBin: BinLocation? = null,
     val partsInSelectedBin: List<BrickItem> = emptyList(),
+    val isLoadingBinParts: Boolean = false,
     val isLoading: Boolean = false,
     val exportMessage: String? = null,
     val exportFileUri: Uri? = null,
@@ -112,12 +113,14 @@ class BinsViewModel @Inject constructor(
     }
     
     fun selectBin(binLocation: BinLocation) {
-        _uiState.update { it.copy(selectedBin = binLocation) }
+        _uiState.update {
+            it.copy(selectedBin = binLocation, partsInSelectedBin = emptyList(), isLoadingBinParts = true)
+        }
         
         selectionJob?.cancel()
         selectionJob = viewModelScope.launch {
             getPartsByBinUseCase(binLocation.id).collect { parts ->
-                _uiState.update { it.copy(partsInSelectedBin = parts) }
+                _uiState.update { it.copy(partsInSelectedBin = parts, isLoadingBinParts = false) }
             }
         }
     }
@@ -127,7 +130,8 @@ class BinsViewModel @Inject constructor(
         _uiState.update { 
             it.copy(
                 selectedBin = null,
-                partsInSelectedBin = emptyList()
+                partsInSelectedBin = emptyList(),
+                isLoadingBinParts = false
             )
         }
     }
