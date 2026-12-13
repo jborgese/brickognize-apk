@@ -1,5 +1,6 @@
 package com.frootsnoops.brickognize.ui.bins
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 
 @RunWith(AndroidJUnit4::class)
 class BinsScreenTest {

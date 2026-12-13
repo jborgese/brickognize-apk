@@ -3,6 +3,7 @@ package com.frootsnoops.brickognize.ui.history
 import app.cash.turbine.test
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.domain.model.ScanHistoryItem
+import com.frootsnoops.brickognize.domain.model.toUserError
 import com.frootsnoops.brickognize.domain.usecase.GetScanHistoryUseCase
 import com.google.common.truth.Truth.assertThat
 import io.mockk.*
@@ -171,8 +172,7 @@ class HistoryViewModelTest {
         val failingViewModel = HistoryViewModel(getScanHistoryUseCase)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        val state = failingViewModel.uiState.value
-        assertThat(state.isLoading).isFalse()
-        assertThat(state.error).isNotNull()
+        assertThat(failingViewModel.uiState.value)
+            .isEqualTo(HistoryUiState(error = IOException("disk read failed").toUserError()))
     }
 }

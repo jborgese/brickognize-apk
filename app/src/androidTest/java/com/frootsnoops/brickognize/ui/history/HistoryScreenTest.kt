@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.frootsnoops.brickognize.domain.model.BrickItem
 import com.frootsnoops.brickognize.domain.model.ScanHistoryItem
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 import io.mockk.every
 import io.mockk.mockk
@@ -12,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.frootsnoops.brickognize.domain.model.UserError
 
 @RunWith(AndroidJUnit4::class)
 class HistoryScreenTest {

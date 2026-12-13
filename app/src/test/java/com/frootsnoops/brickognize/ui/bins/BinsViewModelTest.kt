@@ -22,6 +22,7 @@ import io.mockk.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -33,7 +34,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.DisplayName
 import java.io.IOException
-import kotlinx.coroutines.flow.MutableSharedFlow
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @DisplayName("BinsViewModel Tests")
@@ -442,5 +442,34 @@ class BinsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertThat(viewModel.uiState.value.isLoadingBinParts).isFalse()
         assertThat(viewModel.uiState.value.partsInSelectedBin).containsExactly(part1)
+    }
+
+    @Test
+    @DisplayName("Selecting another bin drops the previous bin's parts straight away")
+    fun `selecting another bin clears previous parts immediately`() = runTest {
+        every { getPartsByBinUseCase(1L) } returns flowOf(listOf(part1))
+        every { getPartsByBinUseCase(2L) } returns MutableSharedFlow()
+
+        viewModel.selectBin(bin1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.selectBin(bin2)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.selectedBin).isEqualTo(bin2)
+        assertThat(state.partsInSelectedBin).isEmpty()
+        assertThat(state.isLoadingBinParts).isTrue()
+    }
+
+    @Test
+    @DisplayName("Clearing the selection while a bin's parts load stops loading")
+    fun `clearSelection while parts load stops loading`() = runTest {
+        every { getPartsByBinUseCase(1L) } returns MutableSharedFlow()
+
+        viewModel.selectBin(bin1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.clearSelection()
+
+        assertThat(viewModel.uiState.value.isLoadingBinParts).isFalse()
     }
 }

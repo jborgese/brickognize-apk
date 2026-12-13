@@ -221,31 +221,28 @@ private fun SearchResults(results: List<BrickItem>, onDeletePart: (String) -> Un
 @LightDarkPreviews
 @Composable
 private fun SearchHintPreview() {
-    BrickognizeTheme {
-        SearchContent(SearchUiState(), onNavigateBack = {}, onQueryChange = {}, onClearError = {}, onDeletePart = {})
-    }
+    SearchContentPreview(SearchUiState())
 }
 
 @LightDarkPreviews
 @Composable
 private fun SearchResultsPreview() {
-    BrickognizeTheme {
-        SearchContent(
-            SearchUiState(query = "brick", results = PreviewSamples.parts.take(2), resultsQuery = "brick"),
-            onNavigateBack = {},
-            onQueryChange = {},
-            onClearError = {},
-            onDeletePart = {}
-        )
-    }
+    SearchContentPreview(
+        SearchUiState(query = "brick", results = PreviewSamples.parts.take(2), resultsQuery = "brick")
+    )
 }
 
 @LightDarkPreviews
 @Composable
 private fun SearchNoResultsPreview() {
+    SearchContentPreview(SearchUiState(query = "zzz", resultsQuery = "zzz"))
+}
+
+@Composable
+private fun SearchContentPreview(uiState: SearchUiState) {
     BrickognizeTheme {
         SearchContent(
-            SearchUiState(query = "zzz", resultsQuery = "zzz"),
+            uiState = uiState,
             onNavigateBack = {},
             onQueryChange = {},
             onClearError = {},

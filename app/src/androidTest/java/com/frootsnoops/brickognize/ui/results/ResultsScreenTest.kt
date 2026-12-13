@@ -3,16 +3,16 @@ package com.frootsnoops.brickognize.ui.results
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.frootsnoops.brickognize.domain.model.RecognitionResult
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.frootsnoops.brickognize.domain.model.RecognitionResult
-import com.frootsnoops.brickognize.domain.model.UserError
-import io.mockk.verify
 
 @RunWith(AndroidJUnit4::class)
 class ResultsScreenTest {

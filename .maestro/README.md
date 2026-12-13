@@ -44,7 +44,7 @@ Every take starts on the Home screen 0.7 s before the first tap, so takes of the
 
 Some differences between takes come from outside the app, not from your change:
 
-- **Live API results:** scan results come from the Brickognize API, so the match, the confidence percentage, the match count, and the time spent on "Recognizing..." can differ.
+- **Live API results:** scan results come from the Brickognize API, so the match, the confidence percentage, the match count, and the time spent on "Recognizing…" can differ.
 - **Image loading:** part thumbnails load from BrickLink over the network, so they can appear at different moments.
 
 ## Flows
