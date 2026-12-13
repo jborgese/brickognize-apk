@@ -29,6 +29,7 @@ This file provides operational guidance for **all AI agents** (Cursor, Claude Co
 - Debug build: `./gradlew :app:assembleDebug`; install on a device: `./gradlew :app:installDebug`.
 - Release build: `./gradlew :app:assembleRelease` or `:app:bundleRelease` (needs the signing values above).
 - Lint: `./gradlew lintDebug` (Android Lint defaults; no lint config or baseline).
+- Compose previews as images, no device needed: `android preview list "?:app"`, then `android preview render -o build/preview-out --fqn <name> "?:app"` (the Android CLI in the SDK's `cmdline-tools/latest/bin`; needs JDK 17 like Gradle).
 - Demo videos of user flows: `.maestro/record.sh` on an emulator (see `.maestro/README.md`).
 - Dependency lockfile: `app/gradle.lockfile` pins every version the app module resolves (Gradle dependency locking). After adding, removing, or bumping a dependency, run `./gradlew :app:dependencies --write-locks` and commit the lockfile with the change; until then, builds fail on the lock-state mismatch.
 - No formatter or static analysis is configured. `kotlin.code.style=official` in `gradle.properties` sets the IDE's style.

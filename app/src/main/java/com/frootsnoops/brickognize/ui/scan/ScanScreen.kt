@@ -15,14 +15,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.frootsnoops.brickognize.R
+import com.frootsnoops.brickognize.domain.model.RecognitionType
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.ui.components.ErrorCard
+import com.frootsnoops.brickognize.ui.preview.LightDarkPreviews
+import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 import timber.log.Timber
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanScreen(
     onNavigateBack: () -> Unit,
@@ -96,13 +101,35 @@ fun ScanScreen(
         }
     }
     
+    ScanContent(
+        uiState = uiState,
+        recognitionType = recognitionType,
+        onNavigateBack = onNavigateBack,
+        onRecognitionTypeChange = viewModel::setRecognitionType,
+        onTakePhoto = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
+        onPickFromGallery = { imagePickerLauncher.launch("image/*") },
+        onResetError = viewModel::resetState
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ScanContent(
+    uiState: ScanUiState,
+    recognitionType: RecognitionType,
+    onNavigateBack: () -> Unit,
+    onRecognitionTypeChange: (RecognitionType) -> Unit,
+    onTakePhoto: () -> Unit,
+    onPickFromGallery: () -> Unit,
+    onResetError: () -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Scan ${recognitionType.name}") },
+                title = { Text(stringResource(R.string.scan_title, recognitionType.name)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -129,7 +156,7 @@ fun ScanScreen(
                         )
                         
                         Text(
-                            text = "Take or select a photo of your LEGO ${recognitionType.apiPath}",
+                            text = stringResource(R.string.scan_prompt, recognitionType.apiPath),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -139,10 +166,10 @@ fun ScanScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            com.frootsnoops.brickognize.domain.model.RecognitionType.entries.forEach { type ->
+                            RecognitionType.entries.forEach { type ->
                                 FilterChip(
                                     selected = recognitionType == type,
-                                    onClick = { viewModel.setRecognitionType(type) },
+                                    onClick = { onRecognitionTypeChange(type) },
                                     label = { Text(type.name) },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -150,9 +177,7 @@ fun ScanScreen(
                         }
                         
                         Button(
-                            onClick = {
-                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                            },
+                            onClick = onTakePhoto,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
@@ -161,11 +186,11 @@ fun ScanScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Take Photo")
+                            Text(stringResource(R.string.scan_take_photo))
                         }
                         
                         OutlinedButton(
-                            onClick = { imagePickerLauncher.launch("image/*") },
+                            onClick = onPickFromGallery,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
@@ -174,7 +199,7 @@ fun ScanScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Select from Gallery")
+                            Text(stringResource(R.string.scan_select_from_gallery))
                         }
                     }
                 }
@@ -186,11 +211,11 @@ fun ScanScreen(
                     ) {
                         CircularProgressIndicator()
                         Text(
-                            text = "Recognizing...",
+                            text = stringResource(R.string.scan_recognizing),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Sending image to Brickognize API",
+                            text = stringResource(R.string.scan_sending_image),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -199,8 +224,8 @@ fun ScanScreen(
                 is ScanUiState.Error -> {
                     ErrorCard(
                         error = state.error,
-                        onAction = { viewModel.resetState() },
-                        onDismiss = { viewModel.resetState() },
+                        onAction = onResetError,
+                        onDismiss = onResetError,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
@@ -211,6 +236,43 @@ fun ScanScreen(
                 }
             }
         }
+    }
+}
+
+@LightDarkPreviews
+@Composable
+private fun ScanIdlePreview() {
+    ScanContentPreview(ScanUiState.Idle)
+}
+
+@LightDarkPreviews
+@Composable
+private fun ScanProcessingPreview() {
+    ScanContentPreview(ScanUiState.Processing)
+}
+
+@LightDarkPreviews
+@Composable
+private fun ScanErrorPreview() {
+    ScanContentPreview(
+        ScanUiState.Error(
+            UserError.Network(message = "No internet connection. Please check your WiFi or mobile data and try again.")
+        )
+    )
+}
+
+@Composable
+private fun ScanContentPreview(uiState: ScanUiState) {
+    BrickognizeTheme {
+        ScanContent(
+            uiState = uiState,
+            recognitionType = RecognitionType.PARTS,
+            onNavigateBack = {},
+            onRecognitionTypeChange = {},
+            onTakePhoto = {},
+            onPickFromGallery = {},
+            onResetError = {}
+        )
     }
 }
 

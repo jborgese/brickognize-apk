@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.frootsnoops.brickognize.domain.model.UserError
 
 @RunWith(AndroidJUnit4::class)
 class HistoryScreenTest {
@@ -86,6 +87,21 @@ class HistoryScreenTest {
         composeTestRule.onNodeWithText("Unknown item").assertIsDisplayed()
     }
 
+    @Test
+    fun historyScreen_loadError_showsErrorInsteadOfEmptyHistory() {
+        val error = UserError.Storage(message = "Couldn't read your scan history.")
+        val mockViewModel = createMockViewModel(HistoryUiState(error = error))
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                HistoryScreen(onNavigateBack = {}, viewModel = mockViewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithText(error.message).assertIsDisplayed()
+        composeTestRule.onNodeWithText("No scan history yet").assertDoesNotExist()
+    }
+
     private fun historyItem(topItem: BrickItem?) = ScanHistoryItem(
         scanId = 1L,
         timestamp = System.currentTimeMillis(),
@@ -95,9 +111,9 @@ class HistoryScreenTest {
         recognitionType = "parts"
     )
 
-    private fun createMockViewModel(): HistoryViewModel {
+    private fun createMockViewModel(state: HistoryUiState = HistoryUiState()): HistoryViewModel {
         val mockViewModel: HistoryViewModel = mockk(relaxed = true)
-        every { mockViewModel.uiState } returns MutableStateFlow(HistoryUiState())
+        every { mockViewModel.uiState } returns MutableStateFlow(state)
         return mockViewModel
     }
 }

@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
@@ -45,6 +47,13 @@ class SearchScreenTest {
         setScreen(SearchUiState(query = "zzz"))
 
         composeTestRule.onNodeWithText("No parts found for \"zzz\"").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchScreen_firstSearchPending_showsProgress() {
+        setScreen(SearchUiState(query = "zzz"))
+
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
     }
 
     @Test

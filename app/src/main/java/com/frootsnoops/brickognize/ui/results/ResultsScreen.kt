@@ -17,14 +17,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import android.graphics.Bitmap
 import com.frootsnoops.brickognize.R
+import com.frootsnoops.brickognize.domain.model.BinLocation
 import com.frootsnoops.brickognize.domain.model.BrickItem
+import com.frootsnoops.brickognize.domain.model.RecognitionResult
 import com.frootsnoops.brickognize.ui.components.BrickPartImage
+import com.frootsnoops.brickognize.ui.components.ErrorCard
+import com.frootsnoops.brickognize.ui.preview.LightDarkPreviews
+import com.frootsnoops.brickognize.ui.preview.PreviewSamples
+import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 import com.frootsnoops.brickognize.util.naturalSortComparator
 import java.util.Locale
 
@@ -32,13 +39,12 @@ enum class BinSortOption {
     ALPHABETICAL, LAST_MODIFIED
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsScreen(
     onNavigateBack: () -> Unit,
     onNavigateHome: () -> Unit,
     onNavigateToScan: () -> Unit,
-    recognitionResult: com.frootsnoops.brickognize.domain.model.RecognitionResult? = null,
+    recognitionResult: RecognitionResult? = null,
     viewModel: ResultsViewModel = hiltViewModel()
 ) {
     // Set the recognition result when the screen is composed
@@ -63,28 +69,65 @@ fun ResultsScreen(
             viewModel.clearFeedbackMessage()
         }
     }
-    
+
+    ResultsContent(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        onNavigateBack = onNavigateBack,
+        onNavigateHome = onNavigateHome,
+        onNavigateToScan = onNavigateToScan,
+        onAssignBin = { partId -> viewModel.showBinPicker(partId) },
+        onFeedback = { item, isCorrect -> viewModel.submitFeedbackForItem(item, isCorrect) },
+        onDismissError = { viewModel.clearError() },
+        onHideBinPicker = { viewModel.hideBinPicker() },
+        onApplyBins = { selectedBinIds -> viewModel.assignBinsToPart(selectedBinIds) },
+        onCreateBin = { label, description, selectedBinIds ->
+            viewModel.assignBinsToPart(selectedBinIds, label, description)
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ResultsContent(
+    uiState: ResultsUiState,
+    snackbarHostState: SnackbarHostState,
+    onNavigateBack: () -> Unit,
+    onNavigateHome: () -> Unit,
+    onNavigateToScan: () -> Unit,
+    onAssignBin: (String) -> Unit,
+    onFeedback: (BrickItem, Boolean) -> Unit,
+    onDismissError: () -> Unit,
+    onHideBinPicker: () -> Unit,
+    onApplyBins: (Set<Long>) -> Unit,
+    onCreateBin: (String, String?, Set<Long>) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Recognition Results") },
+                title = { Text(stringResource(R.string.results_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onNavigateToScan) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = "Scan Again")
+                        Icon(Icons.Default.CameraAlt, contentDescription = stringResource(R.string.results_scan_again))
                     }
                     IconButton(onClick = onNavigateHome) {
-                        Icon(Icons.Default.Home, contentDescription = "Home")
+                        Icon(Icons.Default.Home, contentDescription = stringResource(R.string.home))
                     }
                 }
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
+            val error = uiState.error
+            if (error != null) {
+                ErrorCard(error = error, onDismiss = onDismissError)
+            } else {
+                SnackbarHost(hostState = snackbarHostState)
+            }
         }
     ) { paddingValues ->
         uiState.recognitionResult?.let { result ->
@@ -109,7 +152,7 @@ fun ResultsScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    text = "Top Match",
+                                    text = stringResource(R.string.results_top_match),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -117,8 +160,8 @@ fun ResultsScreen(
                                 BrickItemCard(
                                     item = topItem,
                                     isTopResult = true,
-                                    onAssignBin = { viewModel.showBinPicker(topItem.id) },
-                                    onFeedback = { isCorrect -> viewModel.submitFeedbackForItem(topItem, isCorrect) },
+                                    onAssignBin = { onAssignBin(topItem.id) },
+                                    onFeedback = { isCorrect -> onFeedback(topItem, isCorrect) },
                                     isCoolingDown = (uiState.feedbackCooldownUntil ?: 0L) > System.currentTimeMillis(),
                                     cooldownUntil = uiState.feedbackCooldownUntil
                                 )
@@ -131,7 +174,7 @@ fun ResultsScreen(
                 if (result.candidates.size > 1) {
                     item {
                         Text(
-                            text = "Other Matches",
+                            text = stringResource(R.string.results_other_matches),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(top = 8.dp)
                         )
@@ -141,8 +184,8 @@ fun ResultsScreen(
                         BrickItemCard(
                             item = item,
                             isTopResult = false,
-                            onAssignBin = { viewModel.showBinPicker(item.id) },
-                            onFeedback = { isCorrect -> viewModel.submitFeedbackForItem(item, isCorrect) },
+                            onAssignBin = { onAssignBin(item.id) },
+                            onFeedback = { isCorrect -> onFeedback(item, isCorrect) },
                             isCoolingDown = (uiState.feedbackCooldownUntil ?: 0L) > System.currentTimeMillis(),
                             cooldownUntil = uiState.feedbackCooldownUntil
                         )
@@ -156,13 +199,9 @@ fun ResultsScreen(
                     availableBins = uiState.availableBins,
                     binLastModifiedAt = uiState.binLastModifiedAt,
                     selectedBinIds = uiState.selectedBinIds,
-                    onDismiss = { viewModel.hideBinPicker() },
-                    onApplyBins = { selectedBinIds ->
-                        viewModel.assignBinsToPart(selectedBinIds)
-                    },
-                    onCreateNewBin = { label, description, selectedBinIds ->
-                        viewModel.assignBinsToPart(selectedBinIds, label, description)
-                    }
+                    onDismiss = onHideBinPicker,
+                    onApplyBins = onApplyBins,
+                    onCreateNewBin = onCreateBin
                 )
             }
         } ?: run {
@@ -172,7 +211,7 @@ fun ResultsScreen(
                     .padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
-                Text("No results to display")
+                Text(stringResource(R.string.results_empty))
             }
         }
     }
@@ -194,14 +233,14 @@ fun BrickItemCard(
         item.binLocation?.let { listOf(it) }.orEmpty()
     }
     val binSummary = when (assignedBins.size) {
-        0 -> "No bins"
+        0 -> stringResource(R.string.results_no_bins)
         1 -> assignedBins.first().label.uppercase(Locale.getDefault())
         else -> {
             val visibleLabels = assignedBins
                 .take(2)
                 .joinToString(", ") { it.label.uppercase(Locale.getDefault()) }
             if (assignedBins.size > 2) {
-                "$visibleLabels +${assignedBins.size - 2}"
+                stringResource(R.string.results_bin_summary_more, visibleLabels, assignedBins.size - 2)
             } else {
                 visibleLabels
             }
@@ -259,8 +298,8 @@ fun BrickItemCard(
                         modifier = Modifier.size(32.dp * 1.1f)
                     ) {
                         Icon(
-                            painter = painterResource(id = com.frootsnoops.brickognize.R.drawable.bricklink_icon),
-                            contentDescription = "View on BrickLink",
+                            painter = painterResource(id = R.drawable.bricklink_icon),
+                            contentDescription = stringResource(R.string.view_on_bricklink),
                             tint = Color.Unspecified
                         )
                     }
@@ -288,14 +327,14 @@ fun BrickItemCard(
                 }
                 
                 Text(
-                    text = "ID: ${item.id}",
+                    text = stringResource(R.string.part_id, item.id),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 
                 item.score?.let { score ->
                     Text(
-                        text = "Confidence: ${(score * 100).toInt()}%",
+                        text = stringResource(R.string.results_confidence, (score * 100).toInt()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -317,7 +356,9 @@ fun BrickItemCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (assignedBins.isNotEmpty()) "Edit Bins" else "Assign Bins",
+                        text = stringResource(
+                            if (assignedBins.isNotEmpty()) R.string.results_edit_bins else R.string.results_assign_bins
+                        ),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -353,7 +394,7 @@ fun BrickItemCard(
                         ) {
                             Icon(
                                 Icons.Default.ThumbUp,
-                                contentDescription = "Correct",
+                                contentDescription = stringResource(R.string.results_feedback_correct),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -365,7 +406,7 @@ fun BrickItemCard(
                         ) {
                             Icon(
                                 Icons.Default.ThumbDown,
-                                contentDescription = "Incorrect",
+                                contentDescription = stringResource(R.string.results_feedback_incorrect),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -374,7 +415,12 @@ fun BrickItemCard(
                             AssistChip(
                                 onClick = {},
                                 enabled = false,
-                                label = { Text("${secs}s", style = MaterialTheme.typography.bodySmall) },
+                                label = {
+                                    Text(
+                                        stringResource(R.string.results_cooldown_seconds, secs),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                },
                                 leadingIcon = {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(14.dp),
@@ -393,7 +439,7 @@ fun BrickItemCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BinPickerDialog(
-    availableBins: List<com.frootsnoops.brickognize.domain.model.BinLocation>,
+    availableBins: List<BinLocation>,
     binLastModifiedAt: Map<Long, Long>,
     selectedBinIds: Set<Long>,
     onDismiss: () -> Unit,
@@ -433,24 +479,24 @@ fun BinPickerDialog(
     if (showCreateDialog) {
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            title = { Text("Create New Bin") },
+            title = { Text(stringResource(R.string.bin_picker_create_new)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = newBinLabel,
                         onValueChange = { newBinLabel = it },
-                        label = { Text("Bin Label") },
-                        placeholder = { Text("e.g., A1, Drawer 3") },
+                        label = { Text(stringResource(R.string.bin_picker_label)) },
+                        placeholder = { Text(stringResource(R.string.bin_picker_label_placeholder)) },
                         singleLine = true,
                         isError = isDuplicateBin,
                         supportingText = if (isDuplicateBin) {
-                            { Text("A bin with this name already exists") }
+                            { Text(stringResource(R.string.bin_picker_duplicate_label)) }
                         } else null
                     )
                     OutlinedTextField(
                         value = newBinDescription,
                         onValueChange = { newBinDescription = it },
-                        label = { Text("Description (optional)") },
+                        label = { Text(stringResource(R.string.bin_picker_description)) },
                         maxLines = 3
                     )
                 }
@@ -470,19 +516,19 @@ fun BinPickerDialog(
                     },
                     enabled = newBinLabel.isNotBlank() && !isDuplicateBin
                 ) {
-                    Text("Create")
+                    Text(stringResource(R.string.bin_picker_create))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
     } else {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("Assign Bin Locations") },
+            title = { Text(stringResource(R.string.bin_picker_title)) },
             text = {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -494,7 +540,7 @@ fun BinPickerDialog(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Create New Bin")
+                            Text(stringResource(R.string.bin_picker_create_new))
                         }
                     }
                     
@@ -507,7 +553,7 @@ fun BinPickerDialog(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = "Sort by:",
+                                    text = stringResource(R.string.sort_by),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -518,13 +564,13 @@ fun BinPickerDialog(
                                     FilterChip(
                                         selected = selectedSort == BinSortOption.LAST_MODIFIED,
                                         onClick = { selectedSort = BinSortOption.LAST_MODIFIED },
-                                        label = { Text("Last Modified") },
+                                        label = { Text(stringResource(R.string.sort_last_modified)) },
                                         modifier = Modifier.weight(1f)
                                     )
                                     FilterChip(
                                         selected = selectedSort == BinSortOption.ALPHABETICAL,
                                         onClick = { selectedSort = BinSortOption.ALPHABETICAL },
-                                        label = { Text("Alphabetical") },
+                                        label = { Text(stringResource(R.string.sort_alphabetical)) },
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -540,7 +586,7 @@ fun BinPickerDialog(
                                 onClick = { workingSelection = emptySet() },
                                 enabled = workingSelection.isNotEmpty()
                             ) {
-                                Text("Clear Selection")
+                                Text(stringResource(R.string.bin_picker_clear_selection))
                             }
                         }
 
@@ -600,14 +646,45 @@ fun BinPickerDialog(
                         onDismiss()
                     }
                 ) {
-                    Text("Apply")
+                    Text(stringResource(R.string.bin_picker_apply))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
+        )
+    }
+}
+
+@LightDarkPreviews
+@Composable
+private fun ResultsContentPreview() {
+    ResultsPreview(ResultsUiState(recognitionResult = PreviewSamples.recognitionResult))
+}
+
+@LightDarkPreviews
+@Composable
+private fun ResultsEmptyPreview() {
+    ResultsPreview(ResultsUiState())
+}
+
+@Composable
+private fun ResultsPreview(uiState: ResultsUiState) {
+    BrickognizeTheme {
+        ResultsContent(
+            uiState = uiState,
+            snackbarHostState = remember { SnackbarHostState() },
+            onNavigateBack = {},
+            onNavigateHome = {},
+            onNavigateToScan = {},
+            onAssignBin = {},
+            onFeedback = { _, _ -> },
+            onDismissError = {},
+            onHideBinPicker = {},
+            onApplyBins = {},
+            onCreateBin = { _, _, _ -> }
         )
     }
 }

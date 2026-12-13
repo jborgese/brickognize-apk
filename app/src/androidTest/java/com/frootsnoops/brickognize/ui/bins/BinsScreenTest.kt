@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 
 @RunWith(AndroidJUnit4::class)
 class BinsScreenTest {
@@ -155,6 +156,27 @@ class BinsScreenTest {
         composeTestRule.onNodeWithText("Dismiss").performClick()
 
         verify { mockViewModel.clearError() }
+    }
+
+    @Test
+    fun binsScreen_binPartsLoading_showsProgressInsteadOfEmptyMessage() {
+        val bin = BinLocation(id = 1L, label = "A1", createdAt = 1_000L)
+        val mockViewModel = createViewModel(
+            BinsUiState(
+                bins = listOf(BinWithCount(binLocation = bin, partCount = 2)),
+                selectedBin = bin,
+                isLoadingBinParts = true
+            )
+        )
+
+        composeTestRule.setContent {
+            BrickognizeTheme {
+                BinsScreen(onNavigateBack = {}, viewModel = mockViewModel)
+            }
+        }
+
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+        composeTestRule.onNodeWithText("No parts assigned to this bin yet").assertDoesNotExist()
     }
 
     private fun createViewModel(initialState: BinsUiState): BinsViewModel {

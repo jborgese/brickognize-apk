@@ -33,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.DisplayName
 import java.io.IOException
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @DisplayName("BinsViewModel Tests")
@@ -425,5 +426,21 @@ class BinsViewModelTest {
 
         assertThat(viewModel.uiState.value.error).isInstanceOf(UserError.InvalidBackup::class.java)
         coVerify(exactly = 0) { importBinLocationsUseCase(any()) }
+    }
+
+    @Test
+    @DisplayName("Select bin is loading until the bin's parts arrive")
+    fun `selectBin is loading until parts arrive`() = runTest {
+        val parts = MutableSharedFlow<List<BrickItem>>()
+        every { getPartsByBinUseCase(1L) } returns parts
+
+        viewModel.selectBin(bin1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.isLoadingBinParts).isTrue()
+
+        parts.emit(listOf(part1))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertThat(viewModel.uiState.value.isLoadingBinParts).isFalse()
+        assertThat(viewModel.uiState.value.partsInSelectedBin).containsExactly(part1)
     }
 }

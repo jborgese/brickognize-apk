@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
@@ -29,29 +31,40 @@ import coil3.request.error
 import coil3.request.placeholder
 import com.frootsnoops.brickognize.R
 import com.frootsnoops.brickognize.domain.model.ScanHistoryItem
+import com.frootsnoops.brickognize.domain.model.UserError
 import com.frootsnoops.brickognize.ui.components.BrickPartImage
+import com.frootsnoops.brickognize.ui.components.ErrorCard
+import com.frootsnoops.brickognize.ui.preview.LightDarkPreviews
+import com.frootsnoops.brickognize.ui.preview.PreviewSamples
+import com.frootsnoops.brickognize.ui.theme.BrickognizeTheme
 import com.frootsnoops.brickognize.util.toRelativeTime
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     onNavigateBack: () -> Unit,
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    
+
+    HistoryContent(uiState = uiState, onNavigateBack = onNavigateBack)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HistoryContent(uiState: HistoryUiState, onNavigateBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Scan History") },
+                title = { Text(stringResource(R.string.scan_history)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
         }
     ) { paddingValues ->
+        val error = uiState.error
         when {
             uiState.isLoading -> {
                 Box(
@@ -64,6 +77,17 @@ fun HistoryScreen(
                 }
             }
             
+            error != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ErrorCard(error = error)
+                }
+            }
+
             uiState.historyItems.isEmpty() -> {
                 Box(
                     modifier = Modifier
@@ -82,12 +106,12 @@ fun HistoryScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "No scan history yet",
+                            text = stringResource(R.string.history_empty_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Start scanning to build your history",
+                            text = stringResource(R.string.history_empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -185,29 +209,29 @@ fun HistoryItemCard(item: ScanHistoryItem) {
                             modifier = Modifier.size(32.dp * 1.1f)
                         ) {
                             Icon(
-                                painter = painterResource(id = com.frootsnoops.brickognize.R.drawable.bricklink_icon),
-                                contentDescription = "View on BrickLink",
+                                painter = painterResource(id = R.drawable.bricklink_icon),
+                                contentDescription = stringResource(R.string.view_on_bricklink),
                                 tint = Color.Unspecified
                             )
                         }
                     }
                     
                     Text(
-                        text = "ID: ${topItem.id}",
+                        text = stringResource(R.string.part_id, topItem.id),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     
                     topItem.binLocation?.let { bin ->
                         Text(
-                            text = "Bin: ${bin.label}",
+                            text = stringResource(R.string.history_bin, bin.label),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 } else {
                     Text(
-                        text = "Unknown item",
+                        text = stringResource(R.string.history_unknown_item),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -228,12 +252,43 @@ fun HistoryItemCard(item: ScanHistoryItem) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${item.candidateCount} matches",
+                        text = pluralStringResource(
+                            R.plurals.history_match_count,
+                            item.candidateCount,
+                            item.candidateCount
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
+    }
+}
+
+@LightDarkPreviews
+@Composable
+private fun HistoryContentPreview() {
+    BrickognizeTheme {
+        HistoryContent(HistoryUiState(historyItems = PreviewSamples.historyItems), onNavigateBack = {})
+    }
+}
+
+@LightDarkPreviews
+@Composable
+private fun HistoryEmptyPreview() {
+    BrickognizeTheme {
+        HistoryContent(HistoryUiState(), onNavigateBack = {})
+    }
+}
+
+@LightDarkPreviews
+@Composable
+private fun HistoryErrorPreview() {
+    BrickognizeTheme {
+        HistoryContent(
+            HistoryUiState(error = UserError.Storage(message = "Couldn't read your scan history.")),
+            onNavigateBack = {}
+        )
     }
 }

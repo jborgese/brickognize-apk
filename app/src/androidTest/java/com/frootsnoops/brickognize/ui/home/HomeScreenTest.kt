@@ -159,7 +159,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun homeScreen_hasCorrectContentDescription() {
+    fun homeScreen_navigationCards_areLabelledByTheirText() {
         composeTestRule.setContent {
             BrickognizeTheme {
                 HomeScreen(
@@ -173,6 +173,9 @@ class HomeScreenTest {
         }
 
         // Verify accessibility
-        composeTestRule.onAllNodesWithContentDescription("Navigate").assertCountEquals(3)
+        listOf("Search Parts", "Scan History", "Bin Locations").forEach { label ->
+            composeTestRule.onNodeWithText(label).assertHasClickAction()
+        }
+        composeTestRule.onAllNodesWithContentDescription("Navigate").assertCountEquals(0)
     }
 }
