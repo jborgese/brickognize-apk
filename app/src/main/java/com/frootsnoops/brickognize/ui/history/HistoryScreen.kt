@@ -159,7 +159,8 @@ fun HistoryItemCard(item: ScanHistoryItem) {
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                item.topItem?.let { topItem ->
+                val topItem = item.topItem
+                if (topItem != null) {
                     // Part name and BrickLink icon row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -204,7 +205,7 @@ fun HistoryItemCard(item: ScanHistoryItem) {
                             color = MaterialTheme.colorScheme.tertiary
                         )
                     }
-                } ?: run {
+                } else {
                     Text(
                         text = "Unknown item",
                         style = MaterialTheme.typography.titleSmall,

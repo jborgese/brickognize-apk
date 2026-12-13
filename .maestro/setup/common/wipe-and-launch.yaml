@@ -1,0 +1,7 @@
+appId: com.frootsnoops.brickognize
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 15000

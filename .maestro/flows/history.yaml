@@ -1,0 +1,16 @@
+appId: com.frootsnoops.brickognize
+tags:
+  - home
+  - history
+---
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 15000
+- tapOn: "Scan History"
+- extendedWaitUntil:
+    visible: "ID: .*"
+    timeout: 5000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 5000

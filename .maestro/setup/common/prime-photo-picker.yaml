@@ -1,0 +1,12 @@
+appId: com.frootsnoops.brickognize
+---
+- tapOn: "Scan Brick"
+- tapOn: "Select from Gallery"
+- tapOn:
+    text: "Dismiss"
+    optional: true
+- tapOn: "Cancel"
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 5000

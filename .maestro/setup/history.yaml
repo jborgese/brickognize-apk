@@ -1,0 +1,9 @@
+appId: com.frootsnoops.brickognize
+---
+- runFlow: common/wipe-and-launch.yaml
+- runFlow: common/prime-photo-picker.yaml
+- runFlow: common/scan-demo-photo.yaml
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible: "Scan Brick"
+    timeout: 5000

@@ -1,0 +1,84 @@
+{
+    "version": 3,
+    "exportedAt": 1765500000000,
+    "binLocations": [
+        { "label": "A1", "description": "Top shelf, left", "createdAt": 1765400000000 },
+        { "label": "A2", "createdAt": 1765400100000 },
+        { "label": "B1", "createdAt": 1765400200000 },
+        { "label": "Drawer 3", "description": "Minifigure accessories", "createdAt": 1765400300000 }
+    ],
+    "parts": [
+        {
+            "id": "3001",
+            "name": "Brick 2 x 4",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/3001.jpg",
+            "binLabels": ["A1"],
+            "createdAt": 1765410000000,
+            "updatedAt": 1765410000000
+        },
+        {
+            "id": "3003",
+            "name": "Brick 2 x 2",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/3003.jpg",
+            "binLabels": ["A1"],
+            "createdAt": 1765420000000,
+            "updatedAt": 1765420000000
+        },
+        {
+            "id": "3004",
+            "name": "Brick 1 x 2",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/3004.jpg",
+            "binLabels": ["A1"],
+            "createdAt": 1765430000000,
+            "updatedAt": 1765430000000
+        },
+        {
+            "id": "3023",
+            "name": "Plate 1 x 2",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/3023.jpg",
+            "binLabels": ["A2", "B1"],
+            "createdAt": 1765440000000,
+            "updatedAt": 1765440000000
+        },
+        {
+            "id": "3020",
+            "name": "Plate 2 x 4",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/3020.jpg",
+            "binLabels": ["A2"],
+            "createdAt": 1765450000000,
+            "updatedAt": 1765450000000
+        },
+        {
+            "id": "3068",
+            "name": "Tile 2 x 2",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/3068.jpg",
+            "binLabels": ["B1"],
+            "createdAt": 1765460000000,
+            "updatedAt": 1765460000000
+        },
+        {
+            "id": "3040",
+            "name": "Slope 45 2 x 1",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/3040.jpg",
+            "binLabels": ["B1"],
+            "createdAt": 1765470000000,
+            "updatedAt": 1765470000000
+        },
+        {
+            "id": "2614",
+            "name": "Minifigure, Utensil Fishing Rod",
+            "type": "part",
+            "imgUrl": "https://www.bricklink.com/PL/2614.jpg",
+            "binLabels": ["Drawer 3"],
+            "createdAt": 1765480000000,
+            "updatedAt": 1765480000000
+        }
+    ]
+}
